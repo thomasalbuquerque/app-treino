@@ -1,0 +1,34 @@
+# deps
+node_modules/
+.pnpm-store/
+
+# builds
+dist/
+build/
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+apps/api/src/generated/
+
+# PWA (generated service worker)
+apps/web/public/sw.js
+apps/web/public/sw.js.map
+apps/web/public/swe-worker-*.js
+
+# env / secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# tooling
+.vercel/
+.railway/
+coverage/
+.DS_Store
+*.log
+.idea/
+.vscode/*
+!.vscode/extensions.json

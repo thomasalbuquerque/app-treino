@@ -1,0 +1,30 @@
+{
+  "name": "app-treino",
+  "private": true,
+  "packageManager": "pnpm@10.28.0",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "dev": "pnpm -F @treino/contracts build && concurrently -n contracts,api,web -c gray,blue,green \"pnpm -F @treino/contracts dev\" \"pnpm -F api dev\" \"pnpm -F web dev\"",
+    "build": "pnpm -r build",
+    "lint": "pnpm -r lint",
+    "typecheck": "pnpm -F @treino/contracts build && pnpm -r typecheck",
+    "test": "pnpm -F @treino/contracts build && pnpm -r test",
+    "test:e2e": "pnpm -F api test:e2e",
+    "format": "prettier --write .",
+    "db:up": "docker compose up -d",
+    "db:down": "docker compose down",
+    "db:migrate": "pnpm -F api db:migrate",
+    "db:seed": "pnpm -F api db:seed",
+    "db:reset": "pnpm -F api db:reset"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "concurrently": "^10.1.0",
+    "eslint": "^10.16.0",
+    "eslint-config-prettier": "^10.2.0",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.2",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.75.0"
+  }
+}
