@@ -12,10 +12,12 @@ describe('format', () => {
   });
 
   it('labels reps', () => {
-    expect(repsLabel({ slug: 'x', isUnilateral: true, loadType: 'CABLE' })).toBe('reps (cada lado)');
-    expect(repsLabel({ slug: 'avanco-caminhando', isUnilateral: true, loadType: 'DUMBBELL_PAIR' })).toBe(
-      'passos por perna',
+    expect(repsLabel({ slug: 'x', isUnilateral: true, loadType: 'CABLE' })).toBe(
+      'reps (cada lado)',
     );
+    expect(
+      repsLabel({ slug: 'avanco-caminhando', isUnilateral: true, loadType: 'DUMBBELL_PAIR' }),
+    ).toBe('passos por perna');
   });
 
   it('estimates minutes', () => {
@@ -24,7 +26,9 @@ describe('format', () => {
 
   it('validates load decimals', () => {
     expect(SetInput.safeParse({ setNumber: 1, loadKg: 2.5, completed: true }).success).toBe(true);
-    expect(SetInput.safeParse({ setNumber: 1, loadKg: 2.555, completed: true }).success).toBe(false);
+    expect(SetInput.safeParse({ setNumber: 1, loadKg: 2.555, completed: true }).success).toBe(
+      false,
+    );
     expect(SetInput.safeParse({ setNumber: 1, loadKg: -1, completed: true }).success).toBe(false);
   });
 });

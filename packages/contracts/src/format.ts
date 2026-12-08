@@ -11,7 +11,11 @@ export const LOAD_LABELS: Record<LoadType, string | null> = {
 
 export const WALKING_LUNGE_SLUG = 'avanco-caminhando';
 
-export function repsLabel(opts: { slug: string; isUnilateral: boolean; loadType: LoadType }): string {
+export function repsLabel(opts: {
+  slug: string;
+  isUnilateral: boolean;
+  loadType: LoadType;
+}): string {
   if (opts.loadType === 'TIME') return 'segundos';
   if (opts.slug === WALKING_LUNGE_SLUG) return 'passos por perna';
   return opts.isUnilateral ? 'reps (cada lado)' : 'reps';

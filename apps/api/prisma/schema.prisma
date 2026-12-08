@@ -1,0 +1,196 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum LoadType {
+  DUMBBELL_PAIR
+  DUMBBELL_SINGLE
+  CABLE
+  ANKLE_WEIGHT
+  BODYWEIGHT
+  TIME
+}
+
+enum TargetType {
+  REPS_RANGE
+  NEAR_FAILURE
+  TIME_RANGE
+}
+
+enum SessionStatus {
+  IN_PROGRESS
+  COMPLETED
+  DISCARDED
+}
+
+enum ExerciseLogStatus {
+  PENDING
+  DONE
+  SKIPPED
+}
+
+model User {
+  id            String           @id @db.Uuid
+  email         String           @unique
+  passwordHash  String
+  name          String?
+  timezone      String           @default("America/Sao_Paulo")
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+  refreshTokens RefreshToken[]
+  program       UserProgram?
+  sessions      WorkoutSession[]
+  skips         WorkoutSkip[]
+}
+
+model RefreshToken {
+  id        String    @id @db.Uuid
+  userId    String    @db.Uuid
+  tokenHash String    @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Exercise {
+  id                 String                @id @db.Uuid
+  slug               String                @unique
+  name               String
+  muscleGroup        String
+  loadType           LoadType
+  isUnilateral       Boolean               @default(false)
+  defaultRestSeconds Int
+  cue                String
+  imagePath          String
+  templateItems      WorkoutTemplateItem[]
+  logs               ExerciseLog[]
+}
+
+model WorkoutPlan {
+  id       String            @id @db.Uuid
+  code     String            @unique
+  name     String
+  workouts WorkoutTemplate[]
+  programs UserProgram[]
+  sessions WorkoutSession[]
+  skips    WorkoutSkip[]
+}
+
+model WorkoutTemplate {
+  id               String                @id @db.Uuid
+  planId           String                @db.Uuid
+  code             String
+  name             String
+  position         Int
+  suggestedWeekday Int
+  plan             WorkoutPlan           @relation(fields: [planId], references: [id])
+  items            WorkoutTemplateItem[]
+  sessions         WorkoutSession[]
+  skips            WorkoutSkip[]
+
+  @@unique([planId, code])
+  @@unique([planId, position])
+}
+
+model WorkoutTemplateItem {
+  id          String          @id @db.Uuid
+  templateId  String          @db.Uuid
+  exerciseId  String          @db.Uuid
+  position    Int
+  sets        Int
+  targetType  TargetType
+  targetMin   Int?
+  targetMax   Int?
+  restSeconds Int
+  template    WorkoutTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  exercise    Exercise        @relation(fields: [exerciseId], references: [id])
+
+  @@unique([templateId, position])
+}
+
+model UserProgram {
+  userId              String      @id @db.Uuid
+  activePlanId        String      @db.Uuid
+  nextWorkoutPosition Int
+  activatedAt         DateTime
+  updatedAt           DateTime    @updatedAt
+  user                User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  activePlan          WorkoutPlan @relation(fields: [activePlanId], references: [id])
+}
+
+model WorkoutSession {
+  id                String          @id @db.Uuid
+  userId            String          @db.Uuid
+  planId            String          @db.Uuid
+  workoutTemplateId String          @db.Uuid
+  workoutName       String
+  status            SessionStatus
+  startedAt         DateTime
+  finishedAt        DateTime?
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+  user              User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan              WorkoutPlan     @relation(fields: [planId], references: [id])
+  workoutTemplate   WorkoutTemplate @relation(fields: [workoutTemplateId], references: [id])
+  exerciseLogs      ExerciseLog[]
+
+  @@index([userId, status])
+  @@index([userId, finishedAt])
+}
+
+model ExerciseLog {
+  id          String            @id @db.Uuid
+  sessionId   String            @db.Uuid
+  exerciseId  String            @db.Uuid
+  position    Int
+  status      ExerciseLogStatus @default(PENDING)
+  targetSets  Int
+  targetType  TargetType
+  targetMin   Int?
+  targetMax   Int?
+  restSeconds Int
+  notes       String?
+  completedAt DateTime?
+  session     WorkoutSession    @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  exercise    Exercise          @relation(fields: [exerciseId], references: [id])
+  sets        SetLog[]
+
+  @@unique([sessionId, position])
+  @@index([exerciseId, completedAt])
+}
+
+model SetLog {
+  id              String      @id @db.Uuid
+  exerciseLogId   String      @db.Uuid
+  setNumber       Int
+  loadKg          Decimal?    @db.Decimal(6, 2)
+  reps            Int?
+  durationSeconds Int?
+  completed       Boolean     @default(false)
+  exerciseLog     ExerciseLog @relation(fields: [exerciseLogId], references: [id], onDelete: Cascade)
+
+  @@unique([exerciseLogId, setNumber])
+}
+
+model WorkoutSkip {
+  id                String          @id @db.Uuid
+  userId            String          @db.Uuid
+  planId            String          @db.Uuid
+  workoutTemplateId String          @db.Uuid
+  skippedAt         DateTime        @default(now())
+  user              User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan              WorkoutPlan     @relation(fields: [planId], references: [id])
+  workoutTemplate   WorkoutTemplate @relation(fields: [workoutTemplateId], references: [id])
+
+  @@index([userId, skippedAt])
+}
