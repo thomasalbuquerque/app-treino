@@ -93,6 +93,8 @@ model WorkoutTemplate {
   name             String
   position         Int
   suggestedWeekday Int
+  /// Set by the seed when a workout leaves its plan but has history; hidden from the plan.
+  retiredAt        DateTime?
   plan             WorkoutPlan           @relation(fields: [planId], references: [id])
   items            WorkoutTemplateItem[]
   sessions         WorkoutSession[]

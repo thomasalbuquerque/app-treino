@@ -11,6 +11,7 @@ export class PrismaCatalogRepository implements CatalogRepository {
       orderBy: { code: 'asc' },
       include: {
         workouts: {
+          where: { retiredAt: null },
           orderBy: { position: 'asc' },
           include: { items: { orderBy: { position: 'asc' }, include: { exercise: true } } },
         },

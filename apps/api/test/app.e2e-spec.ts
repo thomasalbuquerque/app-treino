@@ -103,13 +103,13 @@ describe('API e2e', () => {
     expect(res.status).toBe(200);
     home = res.body;
     expect(home.activePlan.code).toBe('PLAN_4X');
-    expect(home.nextWorkout).toMatchObject({ code: 'UPPER_A', position: 0, exerciseCount: 7 });
+    expect(home.nextWorkout).toMatchObject({ code: 'PUSH_A', position: 0, exerciseCount: 7 });
     expect(home.sequence).toHaveLength(4);
   });
 
   it('lists plans and exercises', async () => {
     const plans = await user.send('get', '/plans');
-    expect(plans.body.plans.map((p: { code: string }) => p.code)).toEqual(['PLAN_4X', 'PLAN_5X']);
+    expect(plans.body.plans.map((p: { code: string }) => p.code)).toEqual(['PLAN_4X', 'PLAN_5X', 'PLAN_6X']);
     const exercises = await user.send('get', '/exercises');
     expect(exercises.body.exercises).toHaveLength(34);
   });
@@ -201,7 +201,7 @@ describe('API e2e', () => {
     );
 
     const h = await user.send('get', '/home');
-    expect(h.body.nextWorkout.code).toBe('LOWER_A');
+    expect(h.body.nextWorkout.code).toBe('PULL_A');
     expect(h.body.completedToday.sessionId).toBe(sessionId);
     expect(h.body.inProgressSession).toBeNull();
   });
@@ -230,7 +230,7 @@ describe('API e2e', () => {
       },
     );
     expect(write.status).toBe(409);
-    expect((await user.send('get', '/home')).body.nextWorkout.code).toBe('LOWER_A');
+    expect((await user.send('get', '/home')).body.nextWorkout.code).toBe('PULL_A');
   });
 
   it('completed sessions can be corrected from history', async () => {
@@ -251,14 +251,14 @@ describe('API e2e', () => {
 
   it('skip, switch plan and history with skips interleaved', async () => {
     const skip = await user.send('post', '/program/skip', { id: randomUUID() });
-    expect(skip.body.nextWorkout.code).toBe('UPPER_B');
+    expect(skip.body.nextWorkout.code).toBe('LOWER_FULL');
 
     const sw = await user.send('put', '/program/plan', { planCode: 'PLAN_5X', startPosition: 1 });
     expect(sw.status).toBe(200);
     expect(sw.body.nextWorkout.code).toBe('PULL_A');
 
     const history = await user.send('get', '/sessions?limit=1');
-    expect(history.body.items[0]).toMatchObject({ kind: 'skip', workoutName: 'Inferior A' });
+    expect(history.body.items[0]).toMatchObject({ kind: 'skip', workoutName: 'Pull A' });
     const page2 = await user.send('get', `/sessions?limit=5&cursor=${history.body.nextCursor}`);
     expect(page2.body.items).toHaveLength(1);
     expect(page2.body.items[0]).toMatchObject({ kind: 'session', id: sessionId });

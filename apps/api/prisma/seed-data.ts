@@ -1,6 +1,6 @@
 /**
  * Seed data: exercise catalog and workout plans.
- * To add a new plan (e.g. PLAN_6X), append an entry to `plans` and run `pnpm db:seed`.
+ * To add a new plan (e.g. PLAN_3X), append an entry to `plans` and run `pnpm db:seed`.
  * Target notation: "4x8-12" (REPS_RANGE), "3xF" (NEAR_FAILURE), "3x30-60s" (TIME_RANGE).
  */
 export type LoadTypeSeed =
@@ -346,137 +346,143 @@ export const exercises: ExerciseSeed[] = [
   ),
 ];
 
+// Workouts shared by several plans (same exercises and targets in each plan).
+type WorkoutSeed = PlanSeed['workouts'][number];
+type WorkoutDef = Omit<WorkoutSeed, 'suggestedWeekday'>;
+const on = (w: WorkoutDef, suggestedWeekday: number): WorkoutSeed => ({ ...w, suggestedWeekday });
+
+const PUSH_A: WorkoutDef = {
+  code: 'PUSH_A',
+  name: 'Push A',
+  items: [
+    ['supino-reto-halteres', '4x6-10'],
+    ['flexao-pes-elevados', '3xF'],
+    ['crucifixo-halteres', '3x10-15'],
+    ['desenvolvimento-sentado', '3x8-12'],
+    ['elevacao-lateral-halteres', '4x12-20'],
+    ['triceps-corda', '3x10-15'],
+    ['triceps-testa-halteres', '3x8-12'],
+  ],
+};
+
+const PUSH_B: WorkoutDef = {
+  code: 'PUSH_B',
+  name: 'Push B',
+  items: [
+    ['desenvolvimento-sentado', '4x6-10'],
+    ['supino-pegada-neutra', '3x8-12'],
+    ['crucifixo-polia-baixa', '3x12-15'],
+    ['elevacao-lateral-polia', '3x12-20'],
+    ['triceps-frances-polia', '3x10-15'],
+    ['flexao-fechada', '2xF'],
+  ],
+};
+
+const PULL_A: WorkoutDef = {
+  code: 'PULL_A',
+  name: 'Pull A',
+  items: [
+    ['puxada-frontal-aberta', '4x6-10'],
+    ['remada-unilateral-halter', '3x8-12'],
+    ['pulldown-braco-estendido', '3x12-15'],
+    ['face-pull', '3x12-15'],
+    ['rosca-direta-halteres', '3x8-12'],
+    ['rosca-martelo', '3x10-15'],
+  ],
+};
+
+const PULL_B: WorkoutDef = {
+  code: 'PULL_B',
+  name: 'Pull B',
+  items: [
+    ['remada-baixa-polia', '4x6-10'],
+    ['puxada-fechada-supinada', '3x8-12'],
+    ['crucifixo-invertido', '3x12-20'],
+    ['encolhimento-halteres', '3x10-15'],
+    ['rosca-polia-costas', '3x10-15'],
+    ['abdominal-colchonete', '3x15-20'],
+  ],
+};
+
+const LEGS_FULL: WorkoutDef = {
+  code: 'LOWER_FULL',
+  name: 'Legs Completo',
+  items: [
+    ['agachamento-bulgaro', '4x8-12'],
+    ['stiff-halteres', '4x8-10'],
+    ['agachamento-goblet', '3x10-15'],
+    ['flexora-halter', '3x10-15'],
+    ['panturrilha-em-pe', '4x10-15'],
+    ['prancha', '3x30-60s'],
+  ],
+};
+
+const LEGS_A: WorkoutDef = {
+  code: 'LEGS_A',
+  name: 'Legs A',
+  items: [
+    ['agachamento-goblet', '4x8-15'],
+    ['agachamento-bulgaro', '3x8-12'],
+    ['stiff-halteres', '3x8-12'],
+    ['extensao-joelho-caneleira', '3x15-20'],
+    ['panturrilha-em-pe', '4x10-15'],
+    ['abdominal-colchonete', '3x15-20'],
+  ],
+};
+
+const LEGS_B: WorkoutDef = {
+  code: 'LEGS_B',
+  name: 'Legs B',
+  items: [
+    ['stiff-halteres', '4x6-10'],
+    ['elevacao-pelvica', '3x8-12'],
+    ['avanco-caminhando', '3x10-12'],
+    ['flexora-halter', '3x10-15'],
+    ['panturrilha-sentado', '3x15-20'],
+    ['prancha', '3x30-60s'],
+  ],
+};
+
+const UPPER: WorkoutDef = {
+  code: 'UPPER',
+  name: 'Superior',
+  items: [
+    ['supino-pegada-neutra', '3x8-12'],
+    ['puxada-fechada-supinada', '3x8-12'],
+    ['desenvolvimento-sentado', '3x8-12'],
+    ['remada-baixa-polia', '3x8-12'],
+    ['elevacao-lateral-polia', '3x12-20'],
+    ['rosca-martelo', '3x10-15'],
+    ['triceps-frances-polia', '3x10-15'],
+    ['abdominal-colchonete', '3x15-20'],
+  ],
+};
+
+/**
+ * Weekdays: 1 = Monday … 7 = Sunday. Workouts removed from a plan are retired by the
+ * seed (hidden from the plan, kept for history) or deleted if they were never used.
+ */
 export const plans: PlanSeed[] = [
   {
     code: 'PLAN_4X',
-    name: '4x por semana (Superior/Inferior)',
-    workouts: [
-      {
-        code: 'UPPER_A',
-        name: 'Superior A',
-        suggestedWeekday: 1,
-        items: [
-          ['supino-reto-halteres', '4x6-10'],
-          ['remada-baixa-polia', '4x8-12'],
-          ['flexao-pes-elevados', '3xF'],
-          ['puxada-frontal-aberta', '3x8-12'],
-          ['elevacao-lateral-halteres', '3x12-20'],
-          ['rosca-direta-halteres', '3x8-12'],
-          ['triceps-corda', '3x10-15'],
-        ],
-      },
-      {
-        code: 'LOWER_A',
-        name: 'Inferior A',
-        suggestedWeekday: 2,
-        items: [
-          ['agachamento-goblet', '4x8-15'],
-          ['agachamento-bulgaro', '3x8-12'],
-          ['stiff-halteres', '3x8-12'],
-          ['extensao-joelho-caneleira', '3x15-20'],
-          ['panturrilha-em-pe', '4x10-15'],
-          ['abdominal-colchonete', '3x15-20'],
-        ],
-      },
-      {
-        code: 'UPPER_B',
-        name: 'Superior B',
-        suggestedWeekday: 4,
-        items: [
-          ['puxada-fechada-supinada', '4x6-10'],
-          ['desenvolvimento-sentado', '4x8-12'],
-          ['remada-unilateral-halter', '3x8-12'],
-          ['crucifixo-halteres', '3x10-15'],
-          ['face-pull', '3x12-15'],
-          ['rosca-martelo', '3x10-15'],
-          ['triceps-frances-polia', '3x10-15'],
-        ],
-      },
-      {
-        code: 'LOWER_B',
-        name: 'Inferior B',
-        suggestedWeekday: 5,
-        items: [
-          ['stiff-halteres', '4x6-10'],
-          ['elevacao-pelvica', '3x8-12'],
-          ['avanco-caminhando', '3x10-12'],
-          ['flexora-halter', '3x10-15'],
-          ['panturrilha-sentado', '3x15-20'],
-          ['prancha', '3x30-60s'],
-        ],
-      },
-    ],
+    name: '4x por semana (Push/Pull + Legs + Superior)',
+    workouts: [on(PUSH_A, 1), on(PULL_A, 2), on(LEGS_FULL, 4), on(UPPER, 5)],
   },
   {
     code: 'PLAN_5X',
-    name: '5x por semana (Empurrar/Puxar + Inferior)',
+    name: '5x por semana (Push/Pull + Legs)',
+    workouts: [on(PUSH_A, 1), on(PULL_A, 2), on(LEGS_FULL, 3), on(PUSH_B, 4), on(PULL_B, 5)],
+  },
+  {
+    code: 'PLAN_6X',
+    name: '6x por semana (Push/Pull/Legs 2x)',
     workouts: [
-      {
-        code: 'PUSH_A',
-        name: 'Empurrar A',
-        suggestedWeekday: 1,
-        items: [
-          ['supino-reto-halteres', '4x6-10'],
-          ['flexao-pes-elevados', '3xF'],
-          ['crucifixo-halteres', '3x10-15'],
-          ['desenvolvimento-sentado', '3x8-12'],
-          ['elevacao-lateral-halteres', '4x12-20'],
-          ['triceps-corda', '3x10-15'],
-          ['triceps-testa-halteres', '3x8-12'],
-        ],
-      },
-      {
-        code: 'PULL_A',
-        name: 'Puxar A',
-        suggestedWeekday: 2,
-        items: [
-          ['puxada-frontal-aberta', '4x6-10'],
-          ['remada-unilateral-halter', '3x8-12'],
-          ['pulldown-braco-estendido', '3x12-15'],
-          ['face-pull', '3x12-15'],
-          ['rosca-direta-halteres', '3x8-12'],
-          ['rosca-martelo', '3x10-15'],
-        ],
-      },
-      {
-        code: 'LOWER_FULL',
-        name: 'Inferior completo',
-        suggestedWeekday: 3,
-        items: [
-          ['agachamento-bulgaro', '4x8-12'],
-          ['stiff-halteres', '4x8-10'],
-          ['agachamento-goblet', '3x10-15'],
-          ['flexora-halter', '3x10-15'],
-          ['panturrilha-em-pe', '4x10-15'],
-          ['prancha', '3x30-60s'],
-        ],
-      },
-      {
-        code: 'PUSH_B',
-        name: 'Empurrar B',
-        suggestedWeekday: 4,
-        items: [
-          ['desenvolvimento-sentado', '4x6-10'],
-          ['supino-pegada-neutra', '3x8-12'],
-          ['crucifixo-polia-baixa', '3x12-15'],
-          ['elevacao-lateral-polia', '3x12-20'],
-          ['triceps-frances-polia', '3x10-15'],
-          ['flexao-fechada', '2xF'],
-        ],
-      },
-      {
-        code: 'PULL_B',
-        name: 'Puxar B',
-        suggestedWeekday: 5,
-        items: [
-          ['remada-baixa-polia', '4x6-10'],
-          ['puxada-fechada-supinada', '3x8-12'],
-          ['crucifixo-invertido', '3x12-20'],
-          ['encolhimento-halteres', '3x10-15'],
-          ['rosca-polia-costas', '3x10-15'],
-          ['abdominal-colchonete', '3x15-20'],
-        ],
-      },
+      on(PUSH_A, 1),
+      on(PULL_A, 2),
+      on(LEGS_A, 3),
+      on(PUSH_B, 4),
+      on(PULL_B, 5),
+      on(LEGS_B, 6),
     ],
   },
 ];

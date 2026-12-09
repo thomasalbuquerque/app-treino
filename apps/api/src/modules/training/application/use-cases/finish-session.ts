@@ -41,7 +41,8 @@ export class FinishSession {
           this.catalog.findPlanById(session.planId),
           this.catalog.findTemplateById(session.workoutTemplateId),
         ]);
-        if (plan && template) {
+        // A workout retired from the plan (seed change) no longer moves the pointer.
+        if (plan && template && plan.workouts.some((w) => w.templateId === template.id)) {
           program.registerFinishedWorkout(session.planId, template.position, plan);
           await this.programs.save(program);
         }

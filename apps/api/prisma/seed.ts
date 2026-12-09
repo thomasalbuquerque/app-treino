@@ -6,6 +6,8 @@ import { PrismaClient } from '../src/generated/prisma/client.js';
 import { exercises, parseTarget, plans } from './seed-data.js';
 
 const DEFAULT_PLAN_CODE = 'PLAN_4X';
+/** Retired workouts park their positions here, far from the active 0..n-1 range. */
+const RETIRED_POSITION_BASE = 10_000;
 
 async function main() {
   const connectionString = process.env.DATABASE_URL;
@@ -51,7 +53,12 @@ async function main() {
               position,
               suggestedWeekday: w.suggestedWeekday,
             },
-            update: { name: w.name, position, suggestedWeekday: w.suggestedWeekday },
+            update: {
+              name: w.name,
+              position,
+              suggestedWeekday: w.suggestedWeekday,
+              retiredAt: null,
+            },
           });
 
           for (const [itemPosition, [slug, notation]] of w.items.entries()) {
@@ -82,6 +89,36 @@ async function main() {
             where: { templateId: template.id, position: { gte: w.items.length } },
           });
         }
+
+        // Workouts no longer in this plan: delete if never used, otherwise retire them
+        // (hidden from the plan, kept so history and in-flight sessions stay valid).
+        const removed = await tx.workoutTemplate.findMany({
+          where: { planId: plan.id, code: { notIn: p.workouts.map((w) => w.code) } },
+          orderBy: { position: 'asc' },
+          include: { _count: { select: { sessions: true, skips: true } } },
+        });
+        let retiredSlot = 0;
+        for (const t of removed) {
+          if (t._count.sessions === 0 && t._count.skips === 0) {
+            await tx.workoutTemplate.delete({ where: { id: t.id } });
+            console.log(`  - ${p.code}/${t.code} deleted (never used)`);
+          } else {
+            await tx.workoutTemplate.update({
+              where: { id: t.id },
+              data: {
+                position: RETIRED_POSITION_BASE + retiredSlot++,
+                retiredAt: t.retiredAt ?? new Date(),
+              },
+            });
+            if (!t.retiredAt) console.log(`  - ${p.code}/${t.code} retired (has history)`);
+          }
+        }
+
+        // Keep every user's pointer inside the (possibly shorter) plan.
+        await tx.userProgram.updateMany({
+          where: { activePlanId: plan.id, nextWorkoutPosition: { gte: p.workouts.length } },
+          data: { nextWorkoutPosition: 0 },
+        });
       });
       console.log(`✔ plan ${p.code}: ${p.workouts.length} workouts`);
     }

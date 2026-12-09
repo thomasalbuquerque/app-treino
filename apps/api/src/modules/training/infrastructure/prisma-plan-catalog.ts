@@ -23,7 +23,7 @@ export class PrismaPlanCatalog implements PlanCatalog {
   private async findPlan(where: { id: string } | { code: string }): Promise<PlanSequence | null> {
     const plan = await this.prisma.db.workoutPlan.findUnique({
       where,
-      include: { workouts: { orderBy: { position: 'asc' } } },
+      include: { workouts: { where: { retiredAt: null }, orderBy: { position: 'asc' } } },
     });
     if (!plan) return null;
     return {

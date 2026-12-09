@@ -57,7 +57,7 @@ cp apps/api/.env.example apps/api/.env          # troque JWT_ACCESS_SECRET (mín
 cp apps/web/.env.example apps/web/.env.local
 pnpm db:up        # Postgres de dev (5432) e de teste (5433)
 pnpm db:migrate
-pnpm db:seed      # catálogo + planos 4x e 5x (+ usuário, se SEED_USER_EMAIL/SEED_USER_PASSWORD)
+pnpm db:seed      # catálogo + planos 4x, 5x e 6x (+ usuário, se SEED_USER_EMAIL/SEED_USER_PASSWORD)
 pnpm dev          # web em http://localhost:3000, API em http://localhost:3001
 ```
 
@@ -123,13 +123,23 @@ O container roda `prisma migrate deploy`, depois o seed (se `SEED_ON_START=true`
 3. Escolha **Adicionar à Tela de Início** e confirme.
 4. Abra pelo ícone “Treino”. A sessão fica salva (refresh token de 30 dias, renovado a cada uso).
 
-## Como adicionar um plano novo (ex.: 6x)
+## Como adicionar ou mudar um plano
 
 Só dados, nenhuma mudança de código:
 
-1. Em `apps/api/prisma/seed-data.ts`, acrescente um item em `plans` com `code` (ex.: `PLAN_6X`), `name` e a lista ordenada de `workouts` (`code`, `name`, `suggestedWeekday` 1–7 e `items` no formato `['slug-do-exercicio', '4x8-12']`, `'3xF'` para “até 1–2 da falha” ou `'3x30-60s'` para tempo).
+1. Em `apps/api/prisma/seed-data.ts`, acrescente um item em `plans` com `code` (ex.: `PLAN_3X`), `name` e a lista ordenada de `workouts` (`code`, `name`, `suggestedWeekday` 1–7 e `items` no formato `['slug-do-exercicio', '4x8-12']`, `'3xF'` para “até 1–2 da falha” ou `'3x30-60s'` para tempo).
 2. Exercícios novos vão em `exercises` (+ imagem `apps/web/public/exercises/<slug>.webp`).
 3. Rode `pnpm db:seed` (ou faça deploy com `SEED_ON_START=true`). O plano aparece em Ajustes.
+
+Para mudar um plano existente, edite os `workouts` dele e rode o seed de novo. Treinos que saírem do plano são apagados se nunca foram usados; se já têm histórico, ficam “aposentados” (`retiredAt`): somem do plano e da rotação, mas o histórico continua com o nome da época. Se o plano ficar mais curto, quem estava numa posição que deixou de existir volta para o primeiro treino.
+
+### Planos atuais
+
+| Plano | Seg    | Ter    | Qua           | Qui           | Sex      | Sáb    |
+| ----- | ------ | ------ | ------------- | ------------- | -------- | ------ |
+| 4x    | Push A | Pull A | —             | Legs Completo | Superior | —      |
+| 5x    | Push A | Pull A | Legs Completo | Push B        | Pull B   | —      |
+| 6x    | Push A | Pull A | Legs A        | Push B        | Pull B   | Legs B |
 
 ## Imagens dos exercícios
 
