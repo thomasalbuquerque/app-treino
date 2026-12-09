@@ -23,5 +23,8 @@
   },
   "devDependencies": {
     "vitest": "^5.1.2"
-  }
+  },
+  "files": [
+    "dist"
+  ]
 }
