@@ -26,6 +26,7 @@ apps/web/public/swe-worker-*.js
 # tooling
 .vercel/
 .railway/
+.fly/
 coverage/
 .DS_Store
 *.log

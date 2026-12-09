@@ -14,12 +14,12 @@ App web mobile-first, instalável no iPhone (Adicionar à Tela de Início), para
 | Banco     | PostgreSQL 17 + Prisma 7 (driver adapter `pg`)                                                  |
 | Contratos | `packages/contracts`: schemas zod + tipos usados no front e no back                             |
 | Testes    | Vitest (unitários, use cases, e2e com supertest, React Testing Library)                         |
-| Deploy    | Vercel (web) + Railway (API + Postgres)                                                         |
+| Deploy    | Vercel (web) + Fly.io em São Paulo (API + Postgres)                                             |
 
 ## Arquitetura
 
 ```
- iPhone (PWA) ──► Vercel: Next.js ── rewrite /api/* ──► Railway: NestJS ──► Postgres
+ iPhone (PWA) ──► Vercel: Next.js ── rewrite /api/* ──► Fly.io: NestJS ──► Postgres
    IndexedDB (sessão local + fila de envio)      cookies httpOnly first-party no domínio da Vercel
 ```
 
@@ -85,31 +85,35 @@ O CI (GitHub Actions, `.github/workflows/ci.yml`) roda install, lint, typecheck,
 
 ## Deploy
 
-### API + Postgres na Railway
+### API no Fly.io (região `gru`, São Paulo)
 
-1. Crie um projeto na Railway e adicione um banco **PostgreSQL**.
-2. Adicione um serviço a partir do repositório do GitHub. O `railway.json` na raiz já define o build pelo `apps/api/Dockerfile` (contexto na raiz do monorepo) e o health check em `/api/health`.
-3. Variáveis do serviço da API:
+O `fly.toml` na raiz define o app da API: build pelo `apps/api/Dockerfile` (contexto na raiz do monorepo), máquina `shared-cpu-1x` de 512 MB, health check em `/api/health` e **auto stop/start** (a máquina desliga quando fica ociosa e liga na próxima requisição, então só é cobrada enquanto roda). `NODE_ENV`, `PORT`, `TRUST_PROXY`, `COOKIE_SECURE` e `ALLOW_SIGNUP=false` já estão no `[env]`.
 
-   | Variável                                 | Valor                                                    |
+O banco é um **Managed Postgres** do Fly no plano Developer (US$ 4/mês, região `gru`), com réplica e backup diário feitos pelo Fly. Um cluster guarda vários bancos (um banco + um usuário por app). Ele pausa depois de 15 min sem conexão e leva uns 8 a 15 s para acordar; o `prisma.config.ts` acrescenta `connect_timeout=30` à URL para o `migrate deploy` esperar.
+
+1. `fly apps create app-treino-api` (se o nome estiver ocupado, escolha outro e ajuste `app` no `fly.toml`).
+2. Banco (uma vez por cluster, depois um banco/usuário por app):
+   - `fly mpg create --name <cluster> --region gru --plan developer`
+   - `fly mpg databases create` (banco `treino`) e `fly mpg users create` (usuário `treino`, papel `schema_admin`, que pode rodar migrations)
+   - `fly mpg attach <cluster-id> -a app-treino-api --database treino --username treino` grava o `DATABASE_URL` como segredo.
+3. Segredos restantes:
+
+   | Segredo                                  | Valor                                                    |
    | ---------------------------------------- | -------------------------------------------------------- |
-   | `DATABASE_URL`                           | `${{Postgres.DATABASE_URL}}` (referência ao banco)       |
    | `JWT_ACCESS_SECRET`                      | um segredo longo e aleatório (`openssl rand -base64 48`) |
-   | `ALLOW_SIGNUP`                           | `false`                                                  |
-   | `COOKIE_SECURE`                          | `true`                                                   |
    | `SEED_ON_START`                          | `true` (o seed é idempotente; pode deixar ligado)        |
    | `SEED_USER_EMAIL` / `SEED_USER_PASSWORD` | seu login (só é usado se o usuário ainda não existir)    |
 
-4. Gere um domínio público em _Settings → Networking_. A Railway injeta `PORT`.
+4. `fly deploy` na raiz do repositório. A URL fica `https://<app>.fly.dev`.
 
 O container roda `prisma migrate deploy`, depois o seed (se `SEED_ON_START=true`) e então `node dist/main.js`.
 
-**Seed em produção, uma vez, sem `SEED_ON_START`:** `railway ssh` no serviço da API e rode `npx prisma db seed`. Depois de criar seu usuário você pode remover `SEED_USER_PASSWORD` das variáveis.
+**Seed em produção, uma vez, sem `SEED_ON_START`:** `fly ssh console -C "npx prisma db seed"`. Depois de criar seu usuário você pode remover `SEED_USER_PASSWORD` com `fly secrets unset SEED_USER_PASSWORD`.
 
 ### Web na Vercel
 
 1. Importe o repositório. **Root Directory:** `apps/web`. Framework: Next.js. A Vercel detecta o pnpm pelo lockfile.
-2. Variável de ambiente `API_URL` = URL pública da API na Railway (ex.: `https://treino-api.up.railway.app`). Ela é usada nos rewrites, então precisa existir **antes** do build.
+2. Variável de ambiente `API_URL` = URL pública da API no Fly.io (ex.: `https://app-treino-api.fly.dev`). Ela é usada nos rewrites, então precisa existir **antes** do build.
 3. O build (`pnpm --filter @treino/contracts build && … && next build --webpack`) já gera o service worker.
 
 ## Instalar no iPhone
@@ -150,6 +154,6 @@ As 34 imagens originais foram identificadas pelo título escrito no topo de cada
 - **Navegação dentro do treino** (`/treino`, `/treino/<id>`, `/treino/resumo`) usa a History API integrada ao router do Next, sem ida ao servidor. Se uma dessas URLs for aberta offline sem cache, o SW serve a página `/treino` em cache, que renderiza a tela certa pelo caminho.
 - **Imagens com `next/image` `unoptimized`:** elas já são WebP otimizados, e manter a URL `/exercises/<slug>.webp` permite que o service worker as sirva offline.
 - **Trocar de plano exige internet** (é raro e precisa validar no servidor que não há treino em andamento). Começar, registrar, concluir, pular e finalizar treino funcionam offline.
-- **Throttling** global de 300 req/min por IP e 10 logins/min. A API confia no `X-Forwarded-For` (`TRUST_PROXY=true`), já que fica atrás do proxy da Vercel e da Railway.
+- **Throttling** global de 300 req/min por IP e 10 logins/min. A API confia no `X-Forwarded-For` (`TRUST_PROXY=true`), já que fica atrás do proxy da Vercel e do Fly.io.
 - **`SEED_ON_START`** (opcional) roda o seed idempotente a cada deploy, para que mudanças no catálogo/planos entrem só com dados.
 - **Gráfico** do histórico por exercício em SVG simples, sem biblioteca.
