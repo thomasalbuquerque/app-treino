@@ -1,5 +1,5 @@
-import { SummaryScreen } from '@/features/session/summary-screen';
+import { TreinoRouter } from '@/features/session/treino-router';
 
 export default function SummaryPage() {
-  return <SummaryScreen />;
+  return <TreinoRouter />;
 }

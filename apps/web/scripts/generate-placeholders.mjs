@@ -69,7 +69,10 @@ for (const [slug, name] of Object.entries(exercises)) {
   if (existsSync(file) && !force) continue;
   const lines = wrap(name.toUpperCase());
   const text = lines
-    .map((l, i) => `<text x="600" y="${470 + (i - (lines.length - 1) / 2) * 70}" text-anchor="middle" font-family="Arial, sans-serif" font-size="56" font-weight="700" fill="#f2f4f7">${esc(l)}</text>`)
+    .map(
+      (l, i) =>
+        `<text x="600" y="${470 + (i - (lines.length - 1) / 2) * 70}" text-anchor="middle" font-family="Arial, sans-serif" font-size="56" font-weight="700" fill="#f2f4f7">${esc(l)}</text>`,
+    )
     .join('');
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="900">
     <rect width="1200" height="900" fill="#15181d"/>

@@ -12,6 +12,7 @@ import { homeKey, useHome, usePlans } from '@/features/home/queries';
 import { ApiError } from '@/lib/api';
 import { formatClock } from '@/lib/format';
 import { useNow, useWakeLock } from './hooks';
+import { exercisePath, goTo } from './navigation';
 import { hasCompletedSet } from './session-logic';
 import { useSessionStore } from './store';
 import { SyncIndicator } from './sync-indicator';
@@ -95,7 +96,7 @@ export function SessionScreen() {
     try {
       const r = await finish({ home: home.data, plans: plans.data?.plans });
       if (r.home) qc.setQueryData(homeKey, r.home);
-      router.replace('/treino/resumo');
+      goTo('/treino/resumo', { replace: true });
     } catch (e) {
       setError(e instanceof ApiError ? e.message : 'Não foi possível finalizar o treino');
     }
@@ -116,8 +117,12 @@ export function SessionScreen() {
             const sets = item.sets.filter((s) => s.completed).length;
             return (
               <li key={item.exerciseLogId}>
-                <Link
-                  href={`/treino/${item.exerciseLogId}`}
+                <a
+                  href={exercisePath(item.exerciseLogId)}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    goTo(exercisePath(item.exerciseLogId));
+                  }}
                   className="flex items-center gap-3 rounded-3xl border border-border bg-surface p-3 active:bg-surface-2"
                 >
                   <ExerciseImage
@@ -136,7 +141,7 @@ export function SessionScreen() {
                       <p className="text-muted">{sets} séries</p>
                     )}
                   </div>
-                </Link>
+                </a>
               </li>
             );
           })}

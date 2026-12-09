@@ -1,10 +1,5 @@
-import { ExerciseScreen } from '@/features/session/exercise-screen';
+import { TreinoRouter } from '@/features/session/treino-router';
 
-export default async function ExercisePage({
-  params,
-}: {
-  params: Promise<{ exerciseLogId: string }>;
-}) {
-  const { exerciseLogId } = await params;
-  return <ExerciseScreen exerciseLogId={exerciseLogId} />;
+export default function ExercisePage() {
+  return <TreinoRouter />;
 }

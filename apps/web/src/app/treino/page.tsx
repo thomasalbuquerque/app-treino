@@ -1,5 +1,5 @@
-import { SessionScreen } from '@/features/session/session-screen';
+import { TreinoRouter } from '@/features/session/treino-router';
 
 export default function SessionPage() {
-  return <SessionScreen />;
+  return <TreinoRouter />;
 }

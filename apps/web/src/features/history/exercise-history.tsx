@@ -14,12 +14,10 @@ export function BestSetChart({
   entries: ExerciseHistoryEntry[];
   isTime: boolean;
 }) {
-  const points = [...entries]
-    .reverse()
-    .map((e) => ({
-      date: e.date,
-      v: (isTime ? e.bestSet?.durationSeconds : e.bestSet?.loadKg) ?? 0,
-    }));
+  const points = [...entries].reverse().map((e) => ({
+    date: e.date,
+    v: (isTime ? e.bestSet?.durationSeconds : e.bestSet?.loadKg) ?? 0,
+  }));
   if (points.length < 2)
     return <p className="text-sm text-muted">O gráfico aparece a partir de 2 treinos.</p>;
   const W = 320;

@@ -1,13 +1,12 @@
 'use client';
 
 import type { SessionItemDto } from '@treino/contracts';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { ExerciseImage } from '@/components/exercise-image';
 import { Badge, Button, Card, EmptyState, Spinner } from '@/components/ui';
 import { formatPerformanceSet, formatShortDate } from '@/lib/format';
 import { useWakeLock } from './hooks';
+import { exercisePath, goTo } from './navigation';
 import { RestTimerBar, useRestTimer } from './rest-timer';
 import { placeholderReps, suggestedLoad, visibleSets } from './session-logic';
 import { SessionHeader } from './session-screen';
@@ -77,7 +76,6 @@ function FullscreenImage({ item, onClose }: { item: SessionItemDto; onClose: () 
 
 export function ExerciseScreen({ exerciseLogId }: { exerciseLogId: string }) {
   useWakeLock();
-  const router = useRouter();
   const { session, loading } = useActiveSession();
   const { updateSet, toggleSet, addSet, removeLastSet, setStatus } = useSessionStore();
   const startRest = useRestTimer((s) => s.start);
@@ -89,9 +87,12 @@ export function ExerciseScreen({ exerciseLogId }: { exerciseLogId: string }) {
     return (
       <EmptyState>
         <p>Exercício não encontrado.</p>
-        <Link href="/treino" className="mt-4 inline-block text-accent underline">
+        <button
+          onClick={() => goTo('/treino', { replace: true })}
+          className="mt-4 inline-block text-accent underline"
+        >
           Voltar ao treino
-        </Link>
+        </button>
       </EmptyState>
     );
   }
@@ -104,7 +105,7 @@ export function ExerciseScreen({ exerciseLogId }: { exerciseLogId: string }) {
   const extraSets = Math.max(0, ...item.sets.map((s) => s.setNumber)) > item.target.sets;
 
   const go = (target?: SessionItemDto) =>
-    router.replace(target ? `/treino/${target.exerciseLogId}` : '/treino');
+    goTo(target ? exercisePath(target.exerciseLogId) : '/treino', { replace: true });
 
   function nextPending(): SessionItemDto | undefined {
     const items = session!.items;

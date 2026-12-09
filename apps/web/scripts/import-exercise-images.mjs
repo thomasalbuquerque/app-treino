@@ -16,6 +16,10 @@ if (!mappingPath) {
 const mapping = JSON.parse(await readFile(mappingPath, 'utf8'));
 for (const [slug, src] of Object.entries(mapping)) {
   const out = join(outDir, `${slug}.webp`);
-  await sharp(src).rotate().resize({ width: 1200, withoutEnlargement: true }).webp({ quality: 80 }).toFile(out);
+  await sharp(src)
+    .rotate()
+    .resize({ width: 1200, withoutEnlargement: true })
+    .webp({ quality: 80 })
+    .toFile(out);
   console.log(`✔ ${slug}`);
 }
