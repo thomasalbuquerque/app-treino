@@ -12,6 +12,7 @@ import { ApiError } from '@/lib/api';
 import { idb, KEYS } from '@/lib/idb';
 import { getOutbox } from '@/lib/outbox';
 import { uuid } from '@/lib/uuid';
+import { useNow } from '@/features/session/hooks';
 import { homeKey, useHome, usePlans } from './queries';
 import { useStartWorkout } from './use-start-workout';
 
@@ -50,6 +51,7 @@ export function HomeScreen() {
   const [chooser, setChooser] = useState(false);
   const [staleDismissed, setStaleDismissed] = useState(false);
   const [staleError, setStaleError] = useState<string | null>(null);
+  const now = useNow(60_000);
 
   useEffect(() => {
     void reconcile();
@@ -74,8 +76,7 @@ export function HomeScreen() {
         totalCount: local.items.length,
       }
     : h.inProgressSession;
-  const isStale =
-    inProgress && Date.now() - new Date(inProgress.startedAt).getTime() > STALE_SESSION_MS;
+  const isStale = inProgress && now - new Date(inProgress.startedAt).getTime() > STALE_SESSION_MS;
   const calendarDiffers = h.calendarWorkoutToday && h.calendarWorkoutToday.code !== next.code;
 
   async function doSkip() {

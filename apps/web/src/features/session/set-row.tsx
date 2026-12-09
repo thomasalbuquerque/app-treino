@@ -39,8 +39,10 @@ function Stepper({
   inputRef?: React.Ref<HTMLInputElement>;
 }) {
   return (
-    <label className="flex min-w-0 flex-1 flex-col gap-1">
-      <span className="truncate text-xs text-muted">{label}</span>
+    <div className="flex min-w-0 flex-1 flex-col gap-1">
+      <span className="truncate text-xs text-muted" aria-hidden>
+        {label}
+      </span>
       <div className="flex items-stretch gap-1">
         <button
           type="button"
@@ -74,7 +76,7 @@ function Stepper({
           +
         </button>
       </div>
-    </label>
+    </div>
   );
 }
 
@@ -89,16 +91,17 @@ export function SetRow({ item, set, suggestedLoad, placeholder, onChange, onComp
   const [invalid, setInvalid] = useState(false);
   const metricRef = useRef<HTMLInputElement>(null);
 
-  // Sync when the value changes from outside (e.g. stopwatch, restore).
-  useEffect(
-    () =>
-      setLoadText((prev) => (parseDecimal(prev) === effectiveLoad ? prev : kgText(effectiveLoad))),
-    [effectiveLoad],
-  );
-  useEffect(
-    () => setMetricText((prev) => (parseInteger(prev) === metric ? prev : intText(metric))),
-    [metric],
-  );
+  // Sync when the value changes from outside (prefill, restore), keeping partial input like "2,".
+  const [prevLoad, setPrevLoad] = useState(effectiveLoad);
+  if (prevLoad !== effectiveLoad) {
+    setPrevLoad(effectiveLoad);
+    if (parseDecimal(loadText) !== effectiveLoad) setLoadText(kgText(effectiveLoad));
+  }
+  const [prevMetric, setPrevMetric] = useState(metric);
+  if (prevMetric !== metric) {
+    setPrevMetric(metric);
+    if (parseInteger(metricText) !== metric) setMetricText(intText(metric));
+  }
 
   // Stopwatch for TIME exercises
   const [watchStart, setWatchStart] = useState<number | null>(null);
@@ -108,7 +111,7 @@ export function SetRow({ item, set, suggestedLoad, placeholder, onChange, onComp
     const id = setInterval(() => setTick(Date.now()), 250);
     return () => clearInterval(id);
   }, [watchStart]);
-  const elapsed = watchStart ? Math.floor(((tick || Date.now()) - watchStart) / 1000) : 0;
+  const elapsed = watchStart ? Math.max(0, Math.floor((tick - watchStart) / 1000)) : 0;
 
   const metricKey = isTime ? 'durationSeconds' : 'reps';
   const metricStep = isTime ? 5 : 1;
