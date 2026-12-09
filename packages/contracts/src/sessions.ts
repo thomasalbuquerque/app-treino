@@ -23,6 +23,8 @@ export const StartSessionRequest = z.object({
   id: z.uuid(),
   workoutTemplateId: z.uuid(),
   startedAt: IsoDateTime,
+  /** Client-generated ids for each exercise log, in template item order. */
+  exerciseLogIds: z.array(z.uuid()).max(50).optional(),
 });
 export type StartSessionRequest = z.infer<typeof StartSessionRequest>;
 
@@ -35,6 +37,13 @@ export type SaveExerciseLogRequest = z.infer<typeof SaveExerciseLogRequest>;
 
 export const FinishSessionRequest = z.object({ finishedAt: IsoDateTime });
 export type FinishSessionRequest = z.infer<typeof FinishSessionRequest>;
+
+export const SaveExerciseLogResponse = z.object({
+  exerciseLogId: z.string(),
+  status: ExerciseLogStatus,
+  completedAt: z.string().nullable(),
+});
+export type SaveExerciseLogResponse = z.infer<typeof SaveExerciseLogResponse>;
 
 export const SetDto = z.object({
   setNumber: z.number().int(),
