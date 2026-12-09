@@ -250,6 +250,8 @@ export const useSessionStore = create<SessionState>((set, get) => {
       });
       set({ session: null });
       await persist(null);
+      const home = await idb.get<HomeResponse>(KEYS.homeCache);
+      if (home) await idb.set(KEYS.homeCache, { ...home, inProgressSession: null });
     },
 
     async clear() {
@@ -269,6 +271,10 @@ export const useSessionStore = create<SessionState>((set, get) => {
       }
 
       if (server) {
+        const closing = (await outbox().entries()).some(
+          (e) => (e.kind === 'finish' || e.kind === 'discard') && e.sessionId === server!.id,
+        );
+        if (closing) return; // finished/discarded locally, not yet synced
         if (!local) return get().adopt(server);
         if (local.id === server.id) return get().mergeServer(server);
         // A different session is in progress on the server.
