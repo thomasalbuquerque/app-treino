@@ -32,3 +32,6 @@ coverage/
 .idea/
 .vscode/*
 !.vscode/extensions.json
+
+# originals of exercise photos (converted copies live in apps/web/public/exercises)
+exercise-images/
