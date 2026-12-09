@@ -22,7 +22,7 @@ export function ExerciseImage({
 }) {
   const [failed, setFailed] = useState(false);
   return (
-    <div className={`relative overflow-hidden bg-surface-2 ${className}`}>
+    <div className={`relative overflow-hidden ${failed ? 'bg-surface-2' : 'bg-white'} ${className}`}>
       {failed ? (
         <div
           className="flex h-full w-full items-center justify-center text-4xl text-muted"

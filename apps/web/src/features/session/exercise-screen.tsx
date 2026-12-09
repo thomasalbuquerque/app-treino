@@ -134,7 +134,7 @@ export function ExerciseScreen({ exerciseLogId }: { exerciseLogId: string }) {
             alt={item.exercise.name}
             priority
             sizes="(max-width: 512px) 100vw, 512px"
-            className="aspect-[4/3] w-full rounded-3xl"
+            className="aspect-[3/2] w-full rounded-3xl"
           />
         </button>
 
