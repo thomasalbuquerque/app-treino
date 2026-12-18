@@ -155,6 +155,8 @@ O plano `PLAN_AUTO` não tem sequência fixa: a cada abertura o app monta o trei
 
 Os templates do plano Auto (`AUTO_PUSH`, `AUTO_PULL`, `AUTO_LEGS`) não têm itens: o app envia os exercícios recomendados ao iniciar a sessão (`items` em `POST /sessions`).
 
+Para ver o modo Auto com semanas de histórico sem esperar os dias passarem, `pnpm -F api db:simulate` cria no banco **local** o usuário `simulacao@treino.local` (senha `simulacao123`) e simula 28 dias de uso pelo mesmo código da API, com relógio adiantado: dias sem treino, treinos parciais, um treino escolhido à mão, um descartado e cargas/reps fictícias. O relatório sai em `apps/api/simulacao-auto.json`. Rodar de novo recria o usuário com os mesmos dados.
+
 ## Imagens dos exercícios
 
 As 34 imagens originais foram identificadas pelo título escrito no topo de cada uma e convertidas para `apps/web/public/exercises/<slug>.webp` (largura máx. 1200 px, qualidade 80). Nenhuma está faltando.
