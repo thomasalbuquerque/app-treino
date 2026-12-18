@@ -106,6 +106,8 @@ O banco é um **Managed Postgres** do Fly no plano Developer (US$ 4/mês, regiã
 
 4. `fly deploy` na raiz do repositório. A URL fica `https://<app>.fly.dev`.
 
+**Deploy automático:** a cada push na `main`, depois que o CI passa, o workflow `.github/workflows/deploy-api.yml` roda `flyctl deploy --remote-only`. Ele precisa do segredo `FLY_API_TOKEN` no GitHub (`fly tokens create deploy -a app-treino-api`, depois `gh secret set FLY_API_TOKEN`). Também dá para disparar à mão na aba Actions. O web é publicado pela integração Git da própria Vercel.
+
 O container roda `prisma migrate deploy`, depois o seed (se `SEED_ON_START=true`) e então `node dist/main.js`.
 
 **Seed em produção, uma vez, sem `SEED_ON_START`:** `fly ssh console -C "npx prisma db seed"`. Depois de criar seu usuário você pode remover `SEED_USER_PASSWORD` com `fly secrets unset SEED_USER_PASSWORD`.
