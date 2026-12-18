@@ -6,12 +6,14 @@ import { formatClock, formatKg, loadLabel, parseDecimal, parseInteger } from '@/
 import type { LocalSet } from './types';
 
 interface Props {
-  item: SessionItemDto;
+  item: { exercise: Pick<SessionItemDto['exercise'], 'loadType' | 'slug' | 'isUnilateral'> };
   set: LocalSet;
   suggestedLoad: number | null;
   placeholder: number | null;
   onChange: (patch: Partial<LocalSet>) => void;
   onComplete: (completed: boolean, patch: Partial<LocalSet>) => void;
+  /** Preview mode: everything is shown but locked. */
+  readOnly?: boolean;
 }
 
 const kgText = (v: number | null) => (v == null ? '' : formatKg(v));
@@ -80,7 +82,15 @@ function Stepper({
   );
 }
 
-export function SetRow({ item, set, suggestedLoad, placeholder, onChange, onComplete }: Props) {
+export function SetRow({
+  item,
+  set,
+  suggestedLoad,
+  placeholder,
+  onChange,
+  onComplete,
+  readOnly = false,
+}: Props) {
   const loadType = item.exercise.loadType;
   const isTime = loadType === 'TIME';
   const effectiveLoad = set.loadKg ?? (set.completed ? null : suggestedLoad);
@@ -149,7 +159,7 @@ export function SetRow({ item, set, suggestedLoad, placeholder, onChange, onComp
     >
       <div className="mb-2 flex items-center justify-between">
         <span className="text-sm font-semibold text-muted">Série {set.setNumber}</span>
-        {isTime && !set.completed && (
+        {isTime && !set.completed && !readOnly && (
           <button
             type="button"
             className="rounded-full bg-surface-2 px-3 py-1 text-sm"
@@ -174,7 +184,7 @@ export function SetRow({ item, set, suggestedLoad, placeholder, onChange, onComp
             label={label}
             value={loadText}
             inputMode="decimal"
-            disabled={set.completed}
+            disabled={set.completed || readOnly}
             onText={commitLoad}
             onStep={(dir) => commitLoad(kgText(Math.max(0, (parseDecimal(loadText) ?? 0) + dir)))}
           />
@@ -188,7 +198,7 @@ export function SetRow({ item, set, suggestedLoad, placeholder, onChange, onComp
           value={metricText}
           inputMode="numeric"
           placeholder={placeholder != null ? String(placeholder) : undefined}
-          disabled={set.completed}
+          disabled={set.completed || readOnly}
           invalid={invalid}
           inputRef={metricRef}
           onText={commitMetric}
@@ -203,11 +213,12 @@ export function SetRow({ item, set, suggestedLoad, placeholder, onChange, onComp
         <button
           type="button"
           onClick={toggle}
+          disabled={readOnly}
           aria-pressed={set.completed}
           aria-label={
             set.completed ? `Desmarcar série ${set.setNumber}` : `Concluir série ${set.setNumber}`
           }
-          className={`h-12 w-14 shrink-0 rounded-xl text-2xl font-bold ${
+          className={`h-12 w-14 shrink-0 rounded-xl text-2xl font-bold disabled:opacity-40 ${
             set.completed ? 'bg-accent text-black' : 'border border-border bg-surface-2 text-muted'
           }`}
         >

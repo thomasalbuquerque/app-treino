@@ -14,7 +14,7 @@ import { SetRow } from './set-row';
 import { useSessionStore } from './store';
 import { useActiveSession } from './use-active-session';
 
-function targetText(item: SessionItemDto) {
+export function targetText(item: Pick<SessionItemDto, 'target'>) {
   const t = item.target;
   switch (t.type) {
     case 'REPS_RANGE':
@@ -41,7 +41,13 @@ function LastTime({ item }: { item: SessionItemDto }) {
   );
 }
 
-function FullscreenImage({ item, onClose }: { item: SessionItemDto; onClose: () => void }) {
+export function FullscreenImage({
+  item,
+  onClose,
+}: {
+  item: { exercise: Pick<SessionItemDto['exercise'], 'name' | 'imagePath'> };
+  onClose: () => void;
+}) {
   const [zoom, setZoom] = useState(false);
   return (
     <div

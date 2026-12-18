@@ -126,3 +126,26 @@ describe('SetRow', () => {
     expect(onComplete).toHaveBeenCalledWith(false, {});
   });
 });
+
+describe('SetRow read-only (workout preview)', () => {
+  it('locks inputs, steppers and the check button', () => {
+    const onChange = vi.fn();
+    const onComplete = vi.fn();
+    render(
+      <SetRow
+        item={item()}
+        set={emptySet}
+        suggestedLoad={16}
+        placeholder={6}
+        onChange={onChange}
+        onComplete={onComplete}
+        readOnly
+      />,
+    );
+    for (const el of screen.getAllByRole('textbox')) expect(el).toBeDisabled();
+    for (const el of screen.getAllByRole('button')) expect(el).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: /Concluir série 1/ }));
+    expect(onComplete).not.toHaveBeenCalled();
+    expect(onChange).not.toHaveBeenCalled();
+  });
+});
