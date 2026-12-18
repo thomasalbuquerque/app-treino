@@ -18,6 +18,9 @@ import { useSessionStore } from './store';
 import { SyncIndicator } from './sync-indicator';
 import { useActiveSession } from './use-active-session';
 
+export const MOTIVATION =
+  'É melhor um treino curto mas feito quase todo dia, do que um treino perfeito feito de vez em quando.';
+
 const STATUS: Record<string, { label: string; cls: string }> = {
   PENDING: { label: 'pendente', cls: 'text-muted' },
   DONE: { label: 'feito ✓', cls: 'text-accent' },
@@ -50,14 +53,19 @@ export function SessionHeader({
           <h1 className="truncate text-lg font-bold">{title}</h1>
           <SyncIndicator />
         </div>
-        <div className="text-right">
-          <p className="tabular text-lg font-semibold">
-            {formatClock((now - new Date(startedAt).getTime()) / 1000)}
-          </p>
-          <p className="text-xs text-muted">
-            {done}/{total}
-          </p>
-        </div>
+        <p className="tabular text-sm text-muted" aria-label={`${done} de ${total} exercícios`}>
+          {done}/{total}
+        </p>
+      </div>
+      <div className="mt-1 flex items-center gap-3 rounded-2xl bg-surface px-3 py-2">
+        <p
+          className="tabular shrink-0 text-3xl font-bold text-accent"
+          role="timer"
+          aria-label="Tempo de treino"
+        >
+          {formatClock((now - new Date(startedAt).getTime()) / 1000)}
+        </p>
+        <p className="text-xs leading-snug text-muted">{MOTIVATION}</p>
       </div>
     </header>
   );
