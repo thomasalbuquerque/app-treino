@@ -17,8 +17,16 @@ async function main() {
   try {
     // 1) Exercise catalog (upsert by slug)
     const exerciseIds = new Map<string, string>();
-    for (const e of exercises) {
-      const data = { ...e, imagePath: `/exercises/${e.slug}.webp` };
+    for (const { auto, ...e } of exercises) {
+      const target = parseTarget(auto);
+      const data = {
+        ...e,
+        imagePath: `/exercises/${e.slug}.webp`,
+        autoSets: target.sets,
+        autoTargetType: target.targetType,
+        autoTargetMin: target.targetMin,
+        autoTargetMax: target.targetMax,
+      };
       const row = await prisma.exercise.upsert({
         where: { slug: e.slug },
         create: { id: randomUUID(), ...data },

@@ -97,20 +97,22 @@ export function SettingsScreen() {
 
         {selected !== activeCode && selectedPlan && (
           <div className="mt-4 flex flex-col gap-3">
-            <label className="flex flex-col gap-1.5">
-              <span className="text-sm text-muted">Começar por</span>
-              <select
-                value={startPosition}
-                onChange={(e) => setStartPosition(Number(e.target.value))}
-                className="min-h-12 rounded-2xl border border-border bg-surface-2 px-4 text-base"
-              >
-                {selectedPlan.workouts.map((w) => (
-                  <option key={w.code} value={w.position}>
-                    {w.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+            {!selectedPlan.isAuto && (
+              <label className="flex flex-col gap-1.5">
+                <span className="text-sm text-muted">Começar por</span>
+                <select
+                  value={startPosition}
+                  onChange={(e) => setStartPosition(Number(e.target.value))}
+                  className="min-h-12 rounded-2xl border border-border bg-surface-2 px-4 text-base"
+                >
+                  {selectedPlan.workouts.map((w) => (
+                    <option key={w.code} value={w.position}>
+                      {w.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             {hasSession ? (
               <p className="rounded-2xl bg-warn/10 px-4 py-3 text-sm text-warn">
                 Você tem um treino em andamento. Finalize ou descarte antes de trocar de plano.
@@ -134,7 +136,28 @@ export function SettingsScreen() {
         <p className="mt-3 text-xs text-muted">O histórico é mantido ao trocar de plano.</p>
       </Card>
 
-      {selectedPlan && (
+      {selectedPlan?.isAuto && (
+        <Card>
+          <h2 className="text-lg font-bold">Como funciona o modo Auto</h2>
+          <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-muted">
+            <li>
+              Todo dia o app monta o treino a partir dos exercícios que você registrou nos últimos
+              treinos, de qualquer plano.
+            </li>
+            <li>
+              Segue Push → Pull → Legs: vem o grupo treinado há mais tempo. Um grupo treinado hoje
+              ou ontem descansa (peito ontem = nada de tríceps hoje).
+            </li>
+            <li>
+              As variações se alternam: em cada posição entra o exercício feito há mais tempo.
+              Abdômen entra no fim quando não foi treinado ontem.
+            </li>
+            <li>Registre cada exercício durante o treino para a próxima recomendação acertar.</li>
+          </ul>
+        </Card>
+      )}
+
+      {selectedPlan && !selectedPlan.isAuto && (
         <Card>
           <h2 className="text-lg font-bold">Sequência · {selectedPlan.name}</h2>
           <p className="mt-1 text-sm text-muted">Toque num treino para ver os exercícios.</p>

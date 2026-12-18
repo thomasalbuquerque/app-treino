@@ -1,5 +1,11 @@
 import { z } from 'zod';
-import { ExerciseLogStatus, LoadType, ProgressionHint, SessionStatus } from './enums.js';
+import {
+  ExerciseLogStatus,
+  LoadType,
+  ProgressionHint,
+  SessionStatus,
+  TargetType,
+} from './enums.js';
 import { TargetDto } from './catalog.js';
 import { IsoDateTime } from './common.js';
 
@@ -25,6 +31,23 @@ export const StartSessionRequest = z.object({
   startedAt: IsoDateTime,
   /** Client-generated ids for each exercise log, in template item order. */
   exerciseLogIds: z.array(z.uuid()).max(50).optional(),
+  /**
+   * Exercises of the session, in order. Required for Auto workouts (their template has no
+   * fixed items); ignored for fixed templates, whose items are authoritative.
+   */
+  items: z
+    .array(
+      z.object({
+        exerciseId: z.uuid(),
+        sets: z.number().int().min(1).max(20),
+        targetType: TargetType,
+        targetMin: z.number().int().min(0).max(36000).nullable(),
+        targetMax: z.number().int().min(0).max(36000).nullable(),
+        restSeconds: z.number().int().min(0).max(3600),
+      }),
+    )
+    .max(50)
+    .optional(),
 });
 export type StartSessionRequest = z.infer<typeof StartSessionRequest>;
 

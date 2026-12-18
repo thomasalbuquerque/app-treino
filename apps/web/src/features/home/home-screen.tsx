@@ -14,6 +14,7 @@ import { getOutbox } from '@/lib/outbox';
 import { uuid } from '@/lib/uuid';
 import { useNow } from '@/features/session/hooks';
 import { WorkoutPreview } from '@/features/workouts/workout-preview';
+import { AutoCategoryStatus, AutoTodayCard } from './auto-mode';
 import { homeKey, useHome, usePlans } from './queries';
 import { useStartWorkout } from './use-start-workout';
 
@@ -79,10 +80,17 @@ export function HomeScreen() {
       }
     : h.inProgressSession;
   const isStale = inProgress && now - new Date(inProgress.startedAt).getTime() > STALE_SESSION_MS;
+  const auto = h.mode === 'AUTO' ? h.auto : null;
   const previewWorkout = previewId
-    ? plans.data?.plans.flatMap((p) => p.workouts).find((w) => w.id === previewId)
+    ? (auto?.workouts.find((w) => w.id === previewId) ??
+      plans.data?.plans.flatMap((p) => p.workouts).find((w) => w.id === previewId))
     : undefined;
   const calendarDiffers = h.calendarWorkoutToday && h.calendarWorkoutToday.code !== next.code;
+  const restingTemplates = new Set(
+    auto?.workouts
+      .filter((w) => auto.categories.find((c) => c.category === w.category)?.resting)
+      .map((w) => w.id),
+  );
 
   async function doSkip() {
     setConfirmSkip(false);
@@ -109,7 +117,9 @@ export function HomeScreen() {
 
   return (
     <div className="flex flex-col gap-4 px-4">
-      <p className="text-sm text-muted">{h.activePlan.name}</p>
+      <p className="text-sm text-muted">
+        {auto ? 'Modo Auto · o treino é montado a partir do seu histórico' : h.activePlan.name}
+      </p>
 
       {h.completedToday && !inProgress && (
         <Card className="border-accent/40 bg-accent/10">
@@ -139,6 +149,14 @@ export function HomeScreen() {
             </Button>
           </Link>
         </Card>
+      ) : auto ? (
+        <AutoTodayCard
+          auto={auto}
+          completedToday={Boolean(h.completedToday)}
+          starting={starting}
+          error={startError}
+          onStart={(w) => void startWorkout(w.id)}
+        />
       ) : (
         <Card>
           <p className="text-sm uppercase tracking-wide text-muted">
@@ -169,7 +187,7 @@ export function HomeScreen() {
         </Card>
       )}
 
-      {!inProgress && (calendarDiffers || h.isCalendarRestDay) && (
+      {!auto && !inProgress && (calendarDiffers || h.isCalendarRestDay) && (
         <p className="rounded-2xl bg-surface px-4 py-3 text-sm text-muted">
           {h.isCalendarRestDay
             ? 'Hoje é dia de descanso pelo calendário.'
@@ -177,34 +195,40 @@ export function HomeScreen() {
         </p>
       )}
 
-      <section aria-label="Sequência do plano">
-        <p className="mb-2 text-sm text-muted">Sequência · toque para ver os exercícios</p>
-        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
-          {h.sequence.map((w) => (
-            <button
-              key={w.code}
-              type="button"
-              onClick={() => setPreviewId(w.templateId)}
-              className={`min-h-10 shrink-0 rounded-full border px-3 py-1.5 text-sm active:bg-surface-2 ${
-                w.isNext
-                  ? 'border-accent bg-accent/15 font-semibold text-accent'
-                  : 'border-border text-muted'
-              }`}
-            >
-              {w.name}
-            </button>
-          ))}
-        </div>
-      </section>
+      {auto && <AutoCategoryStatus auto={auto} onPreview={(w) => setPreviewId(w.id)} />}
+
+      {!auto && (
+        <section aria-label="Sequência do plano">
+          <p className="mb-2 text-sm text-muted">Sequência · toque para ver os exercícios</p>
+          <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
+            {h.sequence.map((w) => (
+              <button
+                key={w.code}
+                type="button"
+                onClick={() => setPreviewId(w.templateId)}
+                className={`min-h-10 shrink-0 rounded-full border px-3 py-1.5 text-sm active:bg-surface-2 ${
+                  w.isNext
+                    ? 'border-accent bg-accent/15 font-semibold text-accent'
+                    : 'border-border text-muted'
+                }`}
+              >
+                {w.name}
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
 
       {!inProgress && (
-        <div className="grid grid-cols-2 gap-3">
+        <div className={`grid gap-3 ${auto ? 'grid-cols-1' : 'grid-cols-2'}`}>
           <Button variant="secondary" onClick={() => setChooser(true)}>
             Escolher outro treino
           </Button>
-          <Button variant="secondary" onClick={() => setConfirmSkip(true)}>
-            Pular este treino
-          </Button>
+          {!auto && (
+            <Button variant="secondary" onClick={() => setConfirmSkip(true)}>
+              Pular este treino
+            </Button>
+          )}
         </div>
       )}
 
@@ -280,7 +304,8 @@ export function HomeScreen() {
                     }}
                   >
                     {w.name}
-                    {w.isNext ? ' (próximo)' : ''}
+                    {w.isNext ? (auto ? ' (recomendado)' : ' (próximo)') : ''}
+                    {restingTemplates.has(w.templateId) ? ' · descansando' : ''}
                   </Button>
                 </li>
               ))}

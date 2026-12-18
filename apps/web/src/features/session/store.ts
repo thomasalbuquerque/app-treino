@@ -1,6 +1,12 @@
 'use client';
 
-import type { HomeResponse, SessionDto, SessionItemDto, WorkoutPlanDto } from '@treino/contracts';
+import type {
+  HomeResponse,
+  SessionDto,
+  SessionItemDto,
+  WorkoutPlanDto,
+  WorkoutTemplateDto,
+} from '@treino/contracts';
 import { create } from 'zustand';
 import { ApiError, api } from '@/lib/api';
 import { idb, KEYS } from '@/lib/idb';
@@ -22,7 +28,7 @@ interface SessionState {
   hydrated: boolean;
   session: LocalSession | null;
   hydrate(): Promise<void>;
-  start(input: { plan: WorkoutPlanDto; templateId: string }): Promise<LocalSession>;
+  start(input: { template: WorkoutTemplateDto; planId: string }): Promise<LocalSession>;
   adopt(server: SessionDto): Promise<void>;
   mergeServer(server: SessionDto): Promise<void>;
   updateSet(logId: string, setNumber: number, patch: Partial<LocalSet>): void;
@@ -78,6 +84,15 @@ function enqueueCreate(s: LocalSession) {
       workoutTemplateId: s.workoutTemplateId,
       startedAt: s.startedAt,
       exerciseLogIds: s.items.map((i) => i.exerciseLogId),
+      // Auto workouts have no fixed template items: the server takes them from here.
+      items: s.items.map((i) => ({
+        exerciseId: i.exercise.id,
+        sets: i.target.sets,
+        targetType: i.target.type,
+        targetMin: i.target.min,
+        targetMax: i.target.max,
+        restSeconds: i.target.restSeconds,
+      })),
     },
     dedupeKey: `create:${s.id}`,
     sessionId: s.id,
@@ -133,10 +148,8 @@ export const useSessionStore = create<SessionState>((set, get) => {
       set({ session: local, hydrated: true });
     },
 
-    async start({ plan, templateId }) {
-      const template = plan.workouts.find((w) => w.id === templateId);
-      if (!template) throw new Error('Treino não encontrado');
-      const s = buildLocalSession(template, plan.id);
+    async start({ template, planId }) {
+      const s = buildLocalSession(template, planId);
       set({ session: s });
       await persist(s);
       await enqueueCreate(s);

@@ -1,4 +1,5 @@
 import type {
+  AutoOverview,
   HomeResponse,
   SaveExerciseLogRequest,
   SessionDto,
@@ -196,6 +197,7 @@ export function optimisticHomeAfterFinish(
     completedToday: { sessionId: session.id, workoutName: session.workoutName, finishedAt },
     lastSession: { id: session.id, workoutName: session.workoutName, finishedAt },
   };
+  if (home.auto) return optimisticAutoHome(base, home.auto, session.workoutTemplateId, finishedAt);
   const current = home.sequence.find((w) => w.templateId === session.workoutTemplateId);
   if (!current) return base; // other plan: pointer unchanged (rule 7)
   const next = home.sequence[(current.position + 1) % home.sequence.length]!;
@@ -211,5 +213,46 @@ export function optimisticHomeAfterFinish(
       estimatedMinutes: tpl?.estimatedMinutes ?? home.nextWorkout.estimatedMinutes,
     },
     sequence: home.sequence.map((w) => ({ ...w, isNext: w.position === next.position })),
+  };
+}
+
+const SPLIT: AutoOverview['recommended'][] = ['PUSH', 'PULL', 'LEGS'];
+
+/**
+ * Auto mode, offline: the finished category starts resting and the one trained longest ago
+ * becomes next (same rule as the server; the exercise lists are refreshed once online).
+ */
+function optimisticAutoHome(
+  home: HomeResponse,
+  auto: AutoOverview,
+  templateId: string,
+  finishedAt: string,
+): HomeResponse {
+  const done = auto.workouts.find((w) => w.id === templateId)?.category;
+  if (!done) return home;
+  const categories = auto.categories.map((c) =>
+    c.category === done ? { ...c, lastTrainedAt: finishedAt, daysAgo: 0, resting: true } : c,
+  );
+  const available = categories.filter((c) => !c.resting);
+  const age = (c: (typeof categories)[number]) =>
+    c.lastTrainedAt ? Date.parse(c.lastTrainedAt) : -1;
+  const rank = (c: (typeof categories)[number]) =>
+    (SPLIT.indexOf(c.category) - SPLIT.indexOf(done) - 1 + SPLIT.length) % SPLIT.length;
+  const recommended = [...(available.length ? available : categories)].sort(
+    (a, b) => age(a) - age(b) || rank(a) - rank(b),
+  )[0]!.category;
+  const next = auto.workouts.find((w) => w.category === recommended)!;
+  return {
+    ...home,
+    auto: { ...auto, categories, recommended, allResting: available.length === 0 },
+    nextWorkout: {
+      templateId: next.id,
+      code: next.code,
+      name: next.name,
+      position: next.position,
+      exerciseCount: next.items.length,
+      estimatedMinutes: next.estimatedMinutes,
+    },
+    sequence: home.sequence.map((w) => ({ ...w, isNext: w.templateId === next.id })),
   };
 }

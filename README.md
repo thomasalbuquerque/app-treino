@@ -143,6 +143,18 @@ Para mudar um plano existente, edite os `workouts` dele e rode o seed de novo. T
 | 5x    | Push A | Pull A | Legs Completo | Push B        | Pull B   | —      |
 | 6x    | Push A | Pull A | Legs A        | Push B        | Pull B   | Legs B |
 
+## Modo Auto
+
+O plano `PLAN_AUTO` não tem sequência fixa: a cada abertura o app monta o treino do dia a partir do histórico (de qualquer plano). Regras, em `apps/api/src/modules/training/domain/services/auto-recommender.ts`:
+
+- Cada exercício tem um padrão de movimento (`pattern` no seed), que pertence a Push, Pull, Legs ou Core.
+- Um grupo treinado hoje ou ontem descansa (um exercício de peito ontem = nada de tríceps hoje).
+- Entre os grupos que não estão descansando, vem o treinado há mais tempo (nunca = mais antigo); empate segue Push → Pull → Legs depois do último.
+- Cada posição do treino pega o exercício daquele padrão feito há mais tempo, então as variações se alternam. Abdômen entra no fim quando não foi treinado hoje ou ontem.
+- Séries e faixa de reps de cada exercício vêm do campo `auto` do seed (ex.: `3x8-12`).
+
+Os templates do plano Auto (`AUTO_PUSH`, `AUTO_PULL`, `AUTO_LEGS`) não têm itens: o app envia os exercícios recomendados ao iniciar a sessão (`items` em `POST /sessions`).
+
 ## Imagens dos exercícios
 
 As 34 imagens originais foram identificadas pelo título escrito no topo de cada uma e convertidas para `apps/web/public/exercises/<slug>.webp` (largura máx. 1200 px, qualidade 80). Nenhuma está faltando.

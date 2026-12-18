@@ -9,3 +9,4 @@ export * from './repositories.js';
 export * from './services/calendar.js';
 export * from './services/performance.js';
 export * from './services/progression-advisor.js';
+export * from './services/auto-recommender.js';

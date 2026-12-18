@@ -1,5 +1,10 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { estimateMinutes, type ExercisesResponse, type PlansResponse } from '@treino/contracts';
+import {
+  AUTO_PLAN_CODE,
+  estimateMinutes,
+  type ExercisesResponse,
+  type PlansResponse,
+} from '@treino/contracts';
 import { CATALOG_REPOSITORY, type CatalogRepository } from '../domain/catalog.js';
 
 @Injectable()
@@ -13,6 +18,7 @@ export class ListPlans {
         id: p.id,
         code: p.code,
         name: p.name,
+        isAuto: p.code === AUTO_PLAN_CODE,
         workouts: p.workouts.map((w) => ({
           id: w.id,
           code: w.code,

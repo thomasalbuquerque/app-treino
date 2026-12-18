@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { estimateMinutes } from '@treino/contracts';
 import { PrismaService } from '../../../shared/infrastructure/prisma.service.js';
 import type { PlanSequence, TemplateSnapshot } from '../domain/index.js';
-import type { ExerciseInfo, PlanCatalog } from '../application/ports.js';
+import type { AutoExerciseInfo, ExerciseInfo, PlanCatalog } from '../application/ports.js';
 
 const exerciseSelect = {
   id: true,
@@ -77,6 +77,32 @@ export class PrismaPlanCatalog implements PlanCatalog {
 
   findExerciseBySlug(slug: string): Promise<ExerciseInfo | null> {
     return this.prisma.db.exercise.findUnique({ where: { slug }, select: exerciseSelect });
+  }
+
+  async listAutoExercises(): Promise<AutoExerciseInfo[]> {
+    const rows = await this.prisma.db.exercise.findMany({
+      where: { pattern: { not: null }, autoSets: { not: null }, autoTargetType: { not: null } },
+      orderBy: [{ name: 'asc' }, { id: 'asc' }],
+      select: {
+        ...exerciseSelect,
+        defaultRestSeconds: true,
+        pattern: true,
+        autoSets: true,
+        autoTargetType: true,
+        autoTargetMin: true,
+        autoTargetMax: true,
+      },
+    });
+    return rows.map(
+      ({ pattern, autoSets, autoTargetType, autoTargetMin, autoTargetMax, ...e }) => ({
+        ...e,
+        pattern: pattern!,
+        sets: autoSets!,
+        targetType: autoTargetType!,
+        targetMin: autoTargetMin,
+        targetMax: autoTargetMax,
+      }),
+    );
   }
 
   async templateStats(templateId: string) {

@@ -109,7 +109,12 @@ describe('API e2e', () => {
 
   it('lists plans and exercises', async () => {
     const plans = await user.send('get', '/plans');
-    expect(plans.body.plans.map((p: { code: string }) => p.code)).toEqual(['PLAN_4X', 'PLAN_5X', 'PLAN_6X']);
+    expect(plans.body.plans.map((p: { code: string }) => p.code)).toEqual([
+      'PLAN_4X',
+      'PLAN_5X',
+      'PLAN_6X',
+      'PLAN_AUTO',
+    ]);
     const exercises = await user.send('get', '/exercises');
     expect(exercises.body.exercises).toHaveLength(34);
   });
@@ -262,6 +267,50 @@ describe('API e2e', () => {
     const page2 = await user.send('get', `/sessions?limit=5&cursor=${history.body.nextCursor}`);
     expect(page2.body.items).toHaveLength(1);
     expect(page2.body.items[0]).toMatchObject({ kind: 'session', id: sessionId });
+  });
+
+  it('auto mode: today’s Push rests, Pull is recommended and can be started', async () => {
+    const sw = await user.send('put', '/program/plan', { planCode: 'PLAN_AUTO' });
+    expect(sw.status).toBe(200);
+    const auto: HomeResponse = sw.body;
+    expect(auto.mode).toBe('AUTO');
+    expect(auto.auto?.categories.find((c) => c.category === 'PUSH')).toMatchObject({
+      daysAgo: 0,
+      resting: true,
+    });
+    expect(auto.auto?.recommended).toBe('PULL');
+    expect(auto.nextWorkout).toMatchObject({ code: 'AUTO_PULL', name: 'Pull (Auto)' });
+    const pull = auto.auto!.workouts.find((w) => w.category === 'PULL')!;
+    expect(pull.items.length).toBeGreaterThanOrEqual(6);
+    expect(auto.nextWorkout.exerciseCount).toBe(pull.items.length);
+
+    const id = randomUUID();
+    const started = await user.send('post', '/sessions', {
+      id,
+      workoutTemplateId: pull.id,
+      startedAt: new Date().toISOString(),
+      items: pull.items.map((i) => ({
+        exerciseId: i.exercise.id,
+        sets: i.target.sets,
+        targetType: i.target.type,
+        targetMin: i.target.min,
+        targetMax: i.target.max,
+        restSeconds: i.target.restSeconds,
+      })),
+    });
+    expect(started.status).toBe(200);
+    expect(started.body.workoutName).toBe('Pull (Auto)');
+    expect(started.body.items.map((i: { exercise: { slug: string } }) => i.exercise.slug)).toEqual(
+      pull.items.map((i) => i.exercise.slug),
+    );
+    expect((await user.send('post', `/sessions/${id}/discard`, {})).status).toBe(204);
+
+    const noItems = await user.send('post', '/sessions', {
+      id: randomUUID(),
+      workoutTemplateId: pull.id,
+      startedAt: new Date().toISOString(),
+    });
+    expect(noItems.status).toBe(400);
   });
 
   it('refresh rotates tokens; old refresh token is rejected; logout revokes', async () => {

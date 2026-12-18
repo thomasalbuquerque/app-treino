@@ -19,6 +19,16 @@ export type SessionStatus = z.infer<typeof SessionStatus>;
 export const ExerciseLogStatus = z.enum(['PENDING', 'DONE', 'SKIPPED']);
 export type ExerciseLogStatus = z.infer<typeof ExerciseLogStatus>;
 
+/** Push/Pull/Legs split used by the Auto mode. */
+export const SplitCategory = z.enum(['PUSH', 'PULL', 'LEGS']);
+export type SplitCategory = z.infer<typeof SplitCategory>;
+
+export const SPLIT_LABELS: Record<SplitCategory, string> = {
+  PUSH: 'Push',
+  PULL: 'Pull',
+  LEGS: 'Legs',
+};
+
 export const ProgressionHint = z.enum(['INCREASE_LOAD', 'INCREASE_TIME_OR_LOAD']);
 export type ProgressionHint = z.infer<typeof ProgressionHint>;
 

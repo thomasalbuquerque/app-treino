@@ -123,6 +123,23 @@ export class PrismaTrainingQueries implements TrainingQueries {
       })),
     }));
   }
+
+  async lastDoneAtByExercise(userId: string) {
+    const rows = await this.prisma.db.exerciseLog.groupBy({
+      by: ['exerciseId'],
+      where: {
+        completedAt: { not: null },
+        sets: { some: { completed: true } },
+        session: { userId, status: 'COMPLETED' },
+      },
+      _max: { completedAt: true },
+    });
+    return new Map(
+      rows
+        .filter((r) => r._max.completedAt)
+        .map((r) => [r.exerciseId, r._max.completedAt!] as const),
+    );
+  }
 }
 
 @Injectable()

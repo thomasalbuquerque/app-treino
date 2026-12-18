@@ -19,10 +19,18 @@ export function useStartWorkout() {
     setStarting(true);
     setError(null);
     try {
-      const { plans } = await ensurePlans();
-      const plan = plans.find((p) => p.workouts.some((w) => w.id === templateId));
-      if (!plan) throw new Error('Treino não encontrado');
-      const s = await start({ plan, templateId });
+      const home = qc.getQueryData<HomeResponse>(homeKey);
+      const auto = home?.auto?.workouts.find((w) => w.id === templateId);
+      let s;
+      if (auto && home) {
+        s = await start({ template: auto, planId: home.activePlan.id });
+      } else {
+        const { plans } = await ensurePlans();
+        const plan = plans.find((p) => p.workouts.some((w) => w.id === templateId));
+        const template = plan?.workouts.find((w) => w.id === templateId);
+        if (!plan || !template) throw new Error('Treino não encontrado');
+        s = await start({ template, planId: plan.id });
+      }
       qc.setQueryData<HomeResponse>(homeKey, (h) =>
         h
           ? {

@@ -78,7 +78,8 @@ describe('session logic', () => {
 
   it('moves the optimistic pointer after finishing', () => {
     const home = {
-      activePlan: { code: 'PLAN_4X', name: '4x' },
+      mode: 'SEQUENCE',
+      activePlan: { id: 'p4', code: 'PLAN_4X', name: '4x' },
       nextWorkout: {
         templateId: 't0',
         code: 'A',
@@ -96,6 +97,7 @@ describe('session logic', () => {
         { templateId: 't0', code: 'A', name: 'A', position: 0, isNext: true },
         { templateId: 't1', code: 'B', name: 'B', position: 1, isNext: false },
       ],
+      auto: null,
     } satisfies HomeResponse;
     const session = {
       id: 's',
@@ -106,5 +108,57 @@ describe('session logic', () => {
     const h = optimisticHomeAfterFinish(home, session, undefined);
     expect(h.nextWorkout.code).toBe('A');
     expect(h.completedToday?.workoutName).toBe('B');
+  });
+
+  it('auto mode: the finished category rests and the oldest one becomes next', () => {
+    const workout = (category: 'PUSH' | 'PULL' | 'LEGS', position: number) => ({
+      id: `t-${category}`,
+      code: `AUTO_${category}`,
+      name: `${category} (Auto)`,
+      position,
+      suggestedWeekday: 0,
+      estimatedMinutes: 50,
+      items: [],
+      category,
+    });
+    const home = {
+      mode: 'AUTO',
+      activePlan: { id: 'pa', code: 'PLAN_AUTO', name: 'Auto' },
+      nextWorkout: {
+        templateId: 't-PULL',
+        code: 'AUTO_PULL',
+        name: 'PULL (Auto)',
+        position: 1,
+        exerciseCount: 6,
+        estimatedMinutes: 50,
+      },
+      calendarWorkoutToday: null,
+      isCalendarRestDay: false,
+      completedToday: null,
+      inProgressSession: null,
+      lastSession: null,
+      sequence: [],
+      auto: {
+        recommended: 'PULL',
+        allResting: false,
+        categories: [
+          { category: 'PUSH', lastTrainedAt: '2026-12-17T21:00:00Z', daysAgo: 1, resting: true },
+          { category: 'PULL', lastTrainedAt: '2026-12-14T21:00:00Z', daysAgo: 4, resting: false },
+          { category: 'LEGS', lastTrainedAt: '2026-12-15T21:00:00Z', daysAgo: 3, resting: false },
+        ],
+        workouts: [workout('PUSH', 0), workout('PULL', 1), workout('LEGS', 2)],
+      },
+    } satisfies HomeResponse;
+    const session = {
+      id: 's',
+      workoutTemplateId: 't-PULL',
+      workoutName: 'PULL (Auto)',
+      finishedAt: '2026-12-18T21:00:00Z',
+    } as LocalSession;
+    const h = optimisticHomeAfterFinish(home, session, undefined);
+    expect(h.auto?.recommended).toBe('LEGS');
+    expect(h.nextWorkout.code).toBe('AUTO_LEGS');
+    expect(h.auto?.categories.find((c) => c.category === 'PULL')?.resting).toBe(true);
+    expect(h.completedToday?.workoutName).toBe('PULL (Auto)');
   });
 });

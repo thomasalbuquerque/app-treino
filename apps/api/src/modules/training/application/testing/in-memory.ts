@@ -12,6 +12,7 @@ import {
   type WorkoutSkipRepository,
 } from '../../domain/index.js';
 import type {
+  AutoExerciseInfo,
   ExerciseInfo,
   HistoryCursor,
   HistoryRow,
@@ -85,7 +86,11 @@ export class InMemoryPlanCatalog implements PlanCatalog {
     public plans: PlanSequence[],
     public templates: TemplateSnapshot[],
     public exercises: ExerciseInfo[],
+    public autoExercises: AutoExerciseInfo[] = [],
   ) {}
+  async listAutoExercises() {
+    return this.autoExercises;
+  }
   async findPlanById(id: string) {
     return this.plans.find((p) => p.id === id) ?? null;
   }
@@ -188,6 +193,17 @@ export class InMemoryTrainingQueries implements TrainingQueries {
       )
       .sort((a, b) => b.completedAt.getTime() - a.completedAt.getTime())
       .slice(0, limit);
+  }
+
+  async lastDoneAtByExercise(userId: string) {
+    const out = new Map<string, Date>();
+    for (const c of this.candidates(userId)) {
+      if (c.sessionStatus !== 'COMPLETED' || !c.completedAt) continue;
+      if (!c.sets.some((x) => x.completed)) continue;
+      const prev = out.get(c.exerciseId);
+      if (!prev || prev < c.completedAt) out.set(c.exerciseId, c.completedAt);
+    }
+    return out;
   }
 }
 

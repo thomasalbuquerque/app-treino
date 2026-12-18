@@ -6,6 +6,27 @@
 export type LoadTypeSeed =
   'DUMBBELL_PAIR' | 'DUMBBELL_SINGLE' | 'CABLE' | 'ANKLE_WEIGHT' | 'BODYWEIGHT' | 'TIME';
 
+export type MovementPatternSeed =
+  | 'HORIZONTAL_PRESS'
+  | 'VERTICAL_PRESS'
+  | 'CHEST_FLY'
+  | 'LATERAL_RAISE'
+  | 'TRICEPS'
+  | 'VERTICAL_PULL'
+  | 'HORIZONTAL_PULL'
+  | 'LAT_ISOLATION'
+  | 'REAR_DELT'
+  | 'SHRUG'
+  | 'BICEPS'
+  | 'SQUAT'
+  | 'LUNGE'
+  | 'HINGE'
+  | 'GLUTE_BRIDGE'
+  | 'KNEE_EXTENSION'
+  | 'KNEE_FLEXION'
+  | 'CALF'
+  | 'CORE';
+
 export interface ExerciseSeed {
   slug: string;
   name: string;
@@ -14,6 +35,9 @@ export interface ExerciseSeed {
   isUnilateral: boolean;
   defaultRestSeconds: number;
   cue: string;
+  /** Auto mode: movement pattern (category + slot) and default prescription. */
+  pattern: MovementPatternSeed;
+  auto: string;
 }
 
 export interface PlanSeed {
@@ -35,7 +59,19 @@ const ex = (
   isUnilateral: boolean,
   defaultRestSeconds: number,
   cue: string,
-): ExerciseSeed => ({ slug, name, muscleGroup, loadType, isUnilateral, defaultRestSeconds, cue });
+  pattern: MovementPatternSeed,
+  auto: string,
+): ExerciseSeed => ({
+  slug,
+  name,
+  muscleGroup,
+  loadType,
+  isUnilateral,
+  defaultRestSeconds,
+  cue,
+  pattern,
+  auto,
+});
 
 export const exercises: ExerciseSeed[] = [
   ex(
@@ -46,6 +82,8 @@ export const exercises: ExerciseSeed[] = [
     false,
     150,
     'Desça até o peito, cotovelos a ~45° do tronco.',
+    'HORIZONTAL_PRESS',
+    '4x6-10',
   ),
   ex(
     'supino-pegada-neutra',
@@ -55,6 +93,8 @@ export const exercises: ExerciseSeed[] = [
     false,
     150,
     'Palmas viradas uma para a outra, cotovelos perto do corpo.',
+    'HORIZONTAL_PRESS',
+    '4x8-12',
   ),
   ex(
     'flexao-pes-elevados',
@@ -64,6 +104,8 @@ export const exercises: ExerciseSeed[] = [
     false,
     90,
     'Pés no banco, corpo reto, peito perto do chão.',
+    'HORIZONTAL_PRESS',
+    '3xF',
   ),
   ex(
     'flexao-fechada',
@@ -73,6 +115,8 @@ export const exercises: ExerciseSeed[] = [
     false,
     90,
     'Mãos juntas sob o peito, cotovelos colados.',
+    'TRICEPS',
+    '2xF',
   ),
   ex(
     'crucifixo-halteres',
@@ -82,6 +126,8 @@ export const exercises: ExerciseSeed[] = [
     false,
     75,
     'Abra em arco com cotovelos levemente dobrados.',
+    'CHEST_FLY',
+    '3x10-15',
   ),
   ex(
     'crucifixo-polia-baixa',
@@ -91,6 +137,8 @@ export const exercises: ExerciseSeed[] = [
     true,
     75,
     'De baixo para cima, mão termina na frente do peito.',
+    'CHEST_FLY',
+    '3x12-15',
   ),
   ex(
     'puxada-frontal-aberta',
@@ -100,6 +148,8 @@ export const exercises: ExerciseSeed[] = [
     false,
     150,
     'Barra até o peito, cotovelos para baixo e para trás.',
+    'VERTICAL_PULL',
+    '4x6-10',
   ),
   ex(
     'puxada-fechada-supinada',
@@ -109,6 +159,8 @@ export const exercises: ExerciseSeed[] = [
     false,
     150,
     'Palmas para você, cotovelos perto do corpo.',
+    'VERTICAL_PULL',
+    '4x8-12',
   ),
   ex(
     'remada-baixa-polia',
@@ -118,6 +170,8 @@ export const exercises: ExerciseSeed[] = [
     false,
     150,
     'Puxe até a barriga, junte as escápulas.',
+    'HORIZONTAL_PULL',
+    '3x8-12',
   ),
   ex(
     'remada-unilateral-halter',
@@ -127,6 +181,8 @@ export const exercises: ExerciseSeed[] = [
     true,
     150,
     'Costas retas, puxe o halter até o quadril.',
+    'HORIZONTAL_PULL',
+    '3x8-12',
   ),
   ex(
     'pulldown-braco-estendido',
@@ -136,6 +192,8 @@ export const exercises: ExerciseSeed[] = [
     false,
     75,
     'Braços retos o tempo todo, desça até as coxas.',
+    'LAT_ISOLATION',
+    '3x12-15',
   ),
   ex(
     'face-pull',
@@ -145,6 +203,8 @@ export const exercises: ExerciseSeed[] = [
     false,
     75,
     'Corda até o rosto, cotovelos altos e abertos.',
+    'REAR_DELT',
+    '3x12-15',
   ),
   ex(
     'crucifixo-invertido',
@@ -154,6 +214,8 @@ export const exercises: ExerciseSeed[] = [
     false,
     75,
     'De bruços no banco, abra os braços até a altura dos ombros.',
+    'REAR_DELT',
+    '3x12-20',
   ),
   ex(
     'encolhimento-halteres',
@@ -163,6 +225,8 @@ export const exercises: ExerciseSeed[] = [
     false,
     75,
     'Suba os ombros em direção às orelhas, braços retos.',
+    'SHRUG',
+    '3x10-15',
   ),
   ex(
     'desenvolvimento-sentado',
@@ -172,6 +236,8 @@ export const exercises: ExerciseSeed[] = [
     false,
     150,
     'Empurre acima da cabeça sem travar os cotovelos.',
+    'VERTICAL_PRESS',
+    '3x8-12',
   ),
   ex(
     'elevacao-lateral-halteres',
@@ -181,6 +247,8 @@ export const exercises: ExerciseSeed[] = [
     false,
     75,
     'Suba até a altura dos ombros, formando um T.',
+    'LATERAL_RAISE',
+    '4x12-20',
   ),
   ex(
     'elevacao-lateral-polia',
@@ -190,6 +258,8 @@ export const exercises: ExerciseSeed[] = [
     true,
     75,
     'Cabo cruzando na frente do corpo, suba até o ombro.',
+    'LATERAL_RAISE',
+    '3x12-20',
   ),
   ex(
     'rosca-direta-halteres',
@@ -199,6 +269,8 @@ export const exercises: ExerciseSeed[] = [
     false,
     75,
     'Cotovelos fixos ao lado do corpo.',
+    'BICEPS',
+    '3x8-12',
   ),
   ex(
     'rosca-martelo',
@@ -208,6 +280,8 @@ export const exercises: ExerciseSeed[] = [
     false,
     75,
     'Palmas viradas uma para a outra o tempo todo.',
+    'BICEPS',
+    '3x10-15',
   ),
   ex(
     'rosca-polia-costas',
@@ -217,6 +291,8 @@ export const exercises: ExerciseSeed[] = [
     true,
     75,
     'De costas para a polia, cotovelo atrás do corpo.',
+    'BICEPS',
+    '3x10-15',
   ),
   ex(
     'triceps-corda',
@@ -226,6 +302,8 @@ export const exercises: ExerciseSeed[] = [
     false,
     75,
     'Cotovelos colados, abra a corda embaixo.',
+    'TRICEPS',
+    '3x10-15',
   ),
   ex(
     'triceps-frances-polia',
@@ -235,6 +313,8 @@ export const exercises: ExerciseSeed[] = [
     false,
     75,
     'De costas para a polia, estenda os braços à frente da cabeça.',
+    'TRICEPS',
+    '3x10-15',
   ),
   ex(
     'triceps-testa-halteres',
@@ -244,6 +324,8 @@ export const exercises: ExerciseSeed[] = [
     false,
     75,
     'Só o cotovelo dobra, halteres ao lado da cabeça.',
+    'TRICEPS',
+    '3x8-12',
   ),
   ex(
     'agachamento-goblet',
@@ -253,6 +335,8 @@ export const exercises: ExerciseSeed[] = [
     false,
     150,
     'Halter no peito, tronco ereto, desça fundo.',
+    'SQUAT',
+    '4x8-15',
   ),
   ex(
     'agachamento-bulgaro',
@@ -262,6 +346,8 @@ export const exercises: ExerciseSeed[] = [
     true,
     150,
     'Pé de trás no banco, desça reto.',
+    'LUNGE',
+    '4x8-12',
   ),
   ex(
     'stiff-halteres',
@@ -271,6 +357,8 @@ export const exercises: ExerciseSeed[] = [
     false,
     150,
     'Quadril para trás, costas retas, halteres perto das pernas.',
+    'HINGE',
+    '4x8-10',
   ),
   ex(
     'extensao-joelho-caneleira',
@@ -280,6 +368,8 @@ export const exercises: ExerciseSeed[] = [
     true,
     75,
     'Sentado no banco, estenda a perna até ficar reta.',
+    'KNEE_EXTENSION',
+    '3x15-20',
   ),
   ex(
     'elevacao-pelvica',
@@ -289,6 +379,8 @@ export const exercises: ExerciseSeed[] = [
     false,
     150,
     'Costas no banco, suba o quadril até alinhar com as coxas.',
+    'GLUTE_BRIDGE',
+    '3x8-12',
   ),
   ex(
     'avanco-caminhando',
@@ -298,6 +390,8 @@ export const exercises: ExerciseSeed[] = [
     true,
     150,
     'Passo longo, joelho de trás perto do chão.',
+    'LUNGE',
+    '3x10-12',
   ),
   ex(
     'flexora-halter',
@@ -307,6 +401,8 @@ export const exercises: ExerciseSeed[] = [
     false,
     75,
     'De bruços, halter entre os pés, dobre até 90°.',
+    'KNEE_FLEXION',
+    '3x10-15',
   ),
   ex(
     'panturrilha-em-pe',
@@ -316,6 +412,8 @@ export const exercises: ExerciseSeed[] = [
     true,
     75,
     'Desça o calcanhar abaixo do degrau e suba na ponta.',
+    'CALF',
+    '4x10-15',
   ),
   ex(
     'panturrilha-sentado',
@@ -325,6 +423,8 @@ export const exercises: ExerciseSeed[] = [
     false,
     75,
     'Halter nos joelhos, suba os calcanhares ao máximo.',
+    'CALF',
+    '3x15-20',
   ),
   ex(
     'abdominal-colchonete',
@@ -334,6 +434,8 @@ export const exercises: ExerciseSeed[] = [
     false,
     75,
     'Tire só a parte de cima das costas do chão.',
+    'CORE',
+    '3x15-20',
   ),
   ex(
     'prancha',
@@ -343,6 +445,8 @@ export const exercises: ExerciseSeed[] = [
     false,
     60,
     'Antebraços no chão, corpo reto da cabeça aos pés.',
+    'CORE',
+    '3x30-60s',
   ),
 ];
 
@@ -443,6 +547,11 @@ const LEGS_B: WorkoutDef = {
   ],
 };
 
+/** Auto mode: one template per category; the exercises are generated from the history. */
+const AUTO_PUSH: WorkoutDef = { code: 'AUTO_PUSH', name: 'Push (Auto)', items: [] };
+const AUTO_PULL: WorkoutDef = { code: 'AUTO_PULL', name: 'Pull (Auto)', items: [] };
+const AUTO_LEGS: WorkoutDef = { code: 'AUTO_LEGS', name: 'Legs (Auto)', items: [] };
+
 const UPPER: WorkoutDef = {
   code: 'UPPER',
   name: 'Superior',
@@ -484,6 +593,12 @@ export const plans: PlanSeed[] = [
       on(PULL_B, 5),
       on(LEGS_B, 6),
     ],
+  },
+  {
+    // Must match AUTO_PLAN_CODE in @treino/contracts. Weekday 0 = not tied to the calendar.
+    code: 'PLAN_AUTO',
+    name: 'Auto (o app monta o treino do dia)',
+    workouts: [on(AUTO_PUSH, 0), on(AUTO_PULL, 0), on(AUTO_LEGS, 0)],
   },
 ];
 

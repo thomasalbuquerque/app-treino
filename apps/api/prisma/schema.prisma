@@ -24,6 +24,29 @@ enum TargetType {
   TIME_RANGE
 }
 
+/// Movement pattern of an exercise; drives the Auto mode (category + slot in the workout).
+enum MovementPattern {
+  HORIZONTAL_PRESS
+  VERTICAL_PRESS
+  CHEST_FLY
+  LATERAL_RAISE
+  TRICEPS
+  VERTICAL_PULL
+  HORIZONTAL_PULL
+  LAT_ISOLATION
+  REAR_DELT
+  SHRUG
+  BICEPS
+  SQUAT
+  LUNGE
+  HINGE
+  GLUTE_BRIDGE
+  KNEE_EXTENSION
+  KNEE_FLEXION
+  CALF
+  CORE
+}
+
 enum SessionStatus {
   IN_PROGRESS
   COMPLETED
@@ -72,6 +95,13 @@ model Exercise {
   defaultRestSeconds Int
   cue                String
   imagePath          String
+  /// Auto mode: exercises without a pattern are never recommended.
+  pattern            MovementPattern?
+  /// Auto mode prescription (sets and target), e.g. 3x8-12.
+  autoSets           Int?
+  autoTargetType     TargetType?
+  autoTargetMin      Int?
+  autoTargetMax      Int?
   templateItems      WorkoutTemplateItem[]
   logs               ExerciseLog[]
 }
@@ -92,6 +122,8 @@ model WorkoutTemplate {
   code             String
   name             String
   position         Int
+  /// 1 = Monday … 7 = Sunday; 0 = not tied to the calendar (Auto plan).
+  /// 1 = Monday … 7 = Sunday; 0 = not tied to the calendar (Auto plan).
   suggestedWeekday Int
   /// Set by the seed when a workout leaves its plan but has history; hidden from the plan.
   retiredAt        DateTime?

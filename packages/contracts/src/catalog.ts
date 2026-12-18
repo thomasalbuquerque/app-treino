@@ -1,6 +1,9 @@
 import { z } from 'zod';
 import { LoadType, TargetType } from './enums.js';
 
+/** Plan whose workout is recommended every day from the training history. */
+export const AUTO_PLAN_CODE = 'PLAN_AUTO';
+
 export const ExerciseDto = z.object({
   id: z.string(),
   slug: z.string(),
@@ -36,7 +39,8 @@ export const WorkoutTemplateDto = z.object({
   code: z.string(),
   name: z.string(),
   position: z.number().int(),
-  suggestedWeekday: z.number().int().min(1).max(7),
+  /** 1 = Monday … 7 = Sunday; 0 = no weekday (Auto mode). */
+  suggestedWeekday: z.number().int().min(0).max(7),
   estimatedMinutes: z.number().int(),
   items: z.array(WorkoutTemplateItemDto),
 });
@@ -46,6 +50,8 @@ export const WorkoutPlanDto = z.object({
   id: z.string(),
   code: z.string(),
   name: z.string(),
+  /** Auto mode: workouts are built from the history instead of fixed templates. */
+  isAuto: z.boolean(),
   workouts: z.array(WorkoutTemplateDto),
 });
 export type WorkoutPlanDto = z.infer<typeof WorkoutPlanDto>;

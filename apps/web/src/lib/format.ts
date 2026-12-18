@@ -69,3 +69,11 @@ export function parseInteger(raw: string): number | null {
   if (!/^\d+$/.test(v)) return null;
   return Number(v);
 }
+
+/** "hoje", "ontem", "há 3 dias", "nunca" */
+export function formatDaysAgo(days: number | null): string {
+  if (days === null) return 'nunca';
+  if (days <= 0) return 'hoje';
+  if (days === 1) return 'ontem';
+  return `há ${days} dias`;
+}

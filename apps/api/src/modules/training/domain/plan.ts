@@ -1,4 +1,4 @@
-import type { TargetType } from '@treino/contracts';
+import { AUTO_PLAN_CODE, type TargetType } from '@treino/contracts';
 
 /** Training's read-only view of a plan from the catalog context. */
 export interface PlanWorkout {
@@ -34,3 +34,6 @@ export interface TemplateSnapshot {
   position: number;
   items: TemplateItemSnapshot[];
 }
+
+/** Auto mode: the workout is generated from the history; templates only name the category. */
+export const isAutoPlan = (plan: { code: string }) => plan.code === AUTO_PLAN_CODE;
