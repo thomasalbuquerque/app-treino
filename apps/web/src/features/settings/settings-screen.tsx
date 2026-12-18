@@ -1,12 +1,13 @@
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import type { HomeResponse } from '@treino/contracts';
+import type { HomeResponse, WorkoutTemplateDto } from '@treino/contracts';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Button, Card, ErrorState, Spinner } from '@/components/ui';
 import { homeKey, useHome, usePlans } from '@/features/home/queries';
 import { useSessionStore } from '@/features/session/store';
+import { WorkoutPreview } from '@/features/workouts/workout-preview';
 import { ApiError, api, apiRequest } from '@/lib/api';
 import { idb, KEYS } from '@/lib/idb';
 
@@ -20,6 +21,7 @@ export function SettingsScreen() {
   const [planCode, setPlanCode] = useState<string | null>(null);
   const [startPosition, setStartPosition] = useState(0);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const [preview, setPreview] = useState<WorkoutTemplateDto | null>(null);
 
   useEffect(() => {
     void hydrate();
@@ -131,6 +133,30 @@ export function SettingsScreen() {
         )}
         <p className="mt-3 text-xs text-muted">O histórico é mantido ao trocar de plano.</p>
       </Card>
+
+      {selectedPlan && (
+        <Card>
+          <h2 className="text-lg font-bold">Sequência · {selectedPlan.name}</h2>
+          <p className="mt-1 text-sm text-muted">Toque num treino para ver os exercícios.</p>
+          <ul className="mt-3 flex flex-col gap-2">
+            {[...selectedPlan.workouts]
+              .sort((a, b) => a.position - b.position)
+              .map((w) => (
+                <li key={w.code}>
+                  <button
+                    type="button"
+                    onClick={() => setPreview(w)}
+                    className="flex min-h-14 w-full items-center justify-between rounded-2xl border border-border bg-surface-2 px-4 text-left active:bg-border"
+                  >
+                    <span className="font-semibold">{w.name}</span>
+                    <span className="text-sm text-muted">{w.items.length} exercícios ›</span>
+                  </button>
+                </li>
+              ))}
+          </ul>
+        </Card>
+      )}
+      {preview && <WorkoutPreview workout={preview} onClose={() => setPreview(null)} />}
 
       <Card>
         <h2 className="text-lg font-bold">Instalar no iPhone</h2>

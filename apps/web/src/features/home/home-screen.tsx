@@ -13,6 +13,7 @@ import { idb, KEYS } from '@/lib/idb';
 import { getOutbox } from '@/lib/outbox';
 import { uuid } from '@/lib/uuid';
 import { useNow } from '@/features/session/hooks';
+import { WorkoutPreview } from '@/features/workouts/workout-preview';
 import { homeKey, useHome, usePlans } from './queries';
 import { useStartWorkout } from './use-start-workout';
 
@@ -49,6 +50,7 @@ export function HomeScreen() {
 
   const [confirmSkip, setConfirmSkip] = useState(false);
   const [chooser, setChooser] = useState(false);
+  const [previewId, setPreviewId] = useState<string | null>(null);
   const [staleDismissed, setStaleDismissed] = useState(false);
   const [staleError, setStaleError] = useState<string | null>(null);
   const now = useNow(60_000);
@@ -77,6 +79,9 @@ export function HomeScreen() {
       }
     : h.inProgressSession;
   const isStale = inProgress && now - new Date(inProgress.startedAt).getTime() > STALE_SESSION_MS;
+  const previewWorkout = previewId
+    ? plans.data?.plans.flatMap((p) => p.workouts).find((w) => w.id === previewId)
+    : undefined;
   const calendarDiffers = h.calendarWorkoutToday && h.calendarWorkoutToday.code !== next.code;
 
   async function doSkip() {
@@ -152,6 +157,14 @@ export function HomeScreen() {
           >
             {starting ? 'Iniciando…' : 'Começar treino'}
           </Button>
+          <Button
+            variant="secondary"
+            block
+            className="mt-2"
+            onClick={() => setPreviewId(next.templateId)}
+          >
+            Ver exercícios
+          </Button>
           {startError && <p className="mt-2 text-sm text-danger">{startError}</p>}
         </Card>
       )}
@@ -165,19 +178,21 @@ export function HomeScreen() {
       )}
 
       <section aria-label="Sequência do plano">
-        <p className="mb-2 text-sm text-muted">Sequência</p>
+        <p className="mb-2 text-sm text-muted">Sequência · toque para ver os exercícios</p>
         <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
           {h.sequence.map((w) => (
-            <span
+            <button
               key={w.code}
-              className={`shrink-0 rounded-full border px-3 py-1.5 text-sm ${
+              type="button"
+              onClick={() => setPreviewId(w.templateId)}
+              className={`min-h-10 shrink-0 rounded-full border px-3 py-1.5 text-sm active:bg-surface-2 ${
                 w.isNext
                   ? 'border-accent bg-accent/15 font-semibold text-accent'
                   : 'border-border text-muted'
               }`}
             >
               {w.name}
-            </span>
+            </button>
           ))}
         </div>
       </section>
@@ -197,6 +212,38 @@ export function HomeScreen() {
         <p className="text-sm text-muted">
           Último treino: <Badge tone="muted">{h.lastSession.workoutName}</Badge>
         </p>
+      )}
+
+      {previewId && !previewWorkout && plans.isPending && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-bg">
+          <Spinner />
+        </div>
+      )}
+      {previewId && !previewWorkout && plans.isError && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-bg">
+          <ErrorState
+            message="Não foi possível carregar os exercícios."
+            onRetry={() => plans.refetch()}
+          />
+          <Button variant="ghost" className="absolute bottom-8" onClick={() => setPreviewId(null)}>
+            Fechar
+          </Button>
+        </div>
+      )}
+      {previewWorkout && (
+        <WorkoutPreview
+          workout={previewWorkout}
+          onClose={() => setPreviewId(null)}
+          starting={starting}
+          onStart={
+            inProgress
+              ? undefined
+              : () => {
+                  setPreviewId(null);
+                  void startWorkout(previewWorkout.id);
+                }
+          }
+        />
       )}
 
       <ConfirmDialog
