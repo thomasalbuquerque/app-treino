@@ -75,7 +75,7 @@ export function PageHeader({
   children?: ReactNode;
 }) {
   return (
-    <header className="safe-top sticky top-0 z-20 border-b border-border/60 bg-bg/90 px-4 pb-3 backdrop-blur">
+    <header className="safe-top sticky top-0 z-20 border-b border-border/60 bg-bg px-4 pb-3">
       <div className="flex min-h-12 items-center gap-2">
         {back && (
           <Link

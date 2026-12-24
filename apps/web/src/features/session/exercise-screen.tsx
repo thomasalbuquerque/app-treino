@@ -9,7 +9,7 @@ import { useWakeLock } from './hooks';
 import { exercisePath, goTo } from './navigation';
 import { RestTimerBar, useRestTimer } from './rest-timer';
 import { placeholderReps, suggestedLoad, visibleSets } from './session-logic';
-import { SessionHeader } from './session-screen';
+import { Motivation, SessionHeader } from './session-screen';
 import { SetRow } from './set-row';
 import { useSessionStore } from './store';
 import { useActiveSession } from './use-active-session';
@@ -26,10 +26,16 @@ export function targetText(item: Pick<SessionItemDto, 'target'>) {
   }
 }
 
-function LastTime({ item }: { item: SessionItemDto }) {
+function LastTime({ item, awaitingHistory }: { item: SessionItemDto; awaitingHistory?: boolean }) {
   const last = item.lastPerformance;
   if (!last) {
-    return <p className="text-sm text-muted">Primeira vez fazendo este exercício</p>;
+    return (
+      <p className="text-sm text-muted">
+        {awaitingHistory
+          ? 'A última vez aparece aqui quando a conexão voltar'
+          : 'Primeira vez fazendo este exercício'}
+      </p>
+    );
   }
   return (
     <div>
@@ -130,7 +136,8 @@ export function ExerciseScreen({ exerciseLogId }: { exerciseLogId: string }) {
         done={done}
         total={session.items.length}
       />
-      <main className="mx-auto flex max-w-lg flex-col gap-4 px-4 pb-48 pt-4">
+      <main className="mx-auto flex max-w-lg flex-col gap-4 px-4 pb-48 pt-3">
+        <Motivation />
         <button
           onClick={() => setFullscreen(true)}
           aria-label="Ver imagem em tela cheia"
@@ -162,7 +169,7 @@ export function ExerciseScreen({ exerciseLogId }: { exerciseLogId: string }) {
         </div>
 
         <Card>
-          <LastTime item={item} />
+          <LastTime item={item} awaitingHistory={session.awaitingHistory} />
         </Card>
 
         <div className="flex flex-col gap-2">
@@ -213,11 +220,10 @@ export function ExerciseScreen({ exerciseLogId }: { exerciseLogId: string }) {
         </Button>
       </main>
 
-      <div className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-border bg-bg/95 px-4 pt-3 backdrop-blur">
-        <div className="mx-auto flex max-w-lg flex-col gap-3">
+      <div className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-border bg-bg px-4 pt-2">
+        <div className="mx-auto flex max-w-lg flex-col gap-2">
           <RestTimerBar />
           <Button
-            size="lg"
             block
             onClick={() => {
               setStatus(item.exerciseLogId, 'DONE');

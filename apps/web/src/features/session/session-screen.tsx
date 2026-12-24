@@ -40,7 +40,7 @@ export function SessionHeader({
 }) {
   const now = useNow();
   return (
-    <header className="safe-top sticky top-0 z-20 border-b border-border/60 bg-bg/90 px-4 pb-3 backdrop-blur">
+    <header className="safe-top sticky top-0 z-20 border-b border-border/60 bg-bg px-4 pb-2">
       <div className="flex min-h-12 items-center gap-2">
         <Link
           href="/"
@@ -50,25 +50,32 @@ export function SessionHeader({
           ‹
         </Link>
         <div className="min-w-0 flex-1">
-          <h1 className="truncate text-lg font-bold">{title}</h1>
-          <SyncIndicator />
+          <div className="flex items-baseline gap-2">
+            <h1 className="truncate text-lg font-bold leading-tight">{title}</h1>
+            <p
+              className="tabular shrink-0 text-sm text-muted"
+              aria-label={`${done} de ${total} exercícios`}
+            >
+              {done}/{total}
+            </p>
+          </div>
+          <SyncIndicator className="truncate text-xs" />
         </div>
-        <p className="tabular text-sm text-muted" aria-label={`${done} de ${total} exercícios`}>
-          {done}/{total}
-        </p>
-      </div>
-      <div className="mt-1 flex items-center gap-3 rounded-2xl bg-surface px-3 py-2">
         <p
-          className="tabular shrink-0 text-3xl font-bold text-accent"
+          className="tabular shrink-0 text-2xl font-bold text-accent"
           role="timer"
           aria-label="Tempo de treino"
         >
           {formatClock((now - new Date(startedAt).getTime()) / 1000)}
         </p>
-        <p className="text-xs leading-snug text-muted">{MOTIVATION}</p>
       </div>
     </header>
   );
+}
+
+/** Right below the stopwatch, but scrolls away with the page to leave room for the sets. */
+export function Motivation() {
+  return <p className="text-xs leading-snug text-muted">{MOTIVATION}</p>;
 }
 
 export function SessionScreen() {
@@ -118,8 +125,9 @@ export function SessionScreen() {
         done={done}
         total={session.items.length}
       />
-      <main className="mx-auto max-w-lg px-4 pb-40 pt-4">
-        <ul className="flex flex-col gap-3">
+      <main className="mx-auto max-w-lg px-4 pb-40 pt-3">
+        <Motivation />
+        <ul className="mt-3 flex flex-col gap-3">
           {session.items.map((item) => {
             const st = STATUS[item.status]!;
             const sets = item.sets.filter((s) => s.completed).length;
@@ -164,7 +172,7 @@ export function SessionScreen() {
         </Button>
       </main>
 
-      <div className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-border bg-bg/95 px-4 pt-3 backdrop-blur">
+      <div className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-border bg-bg px-4 pt-3">
         <div className="mx-auto max-w-lg">
           {error && <p className="mb-2 text-sm text-danger">{error}</p>}
           <Button

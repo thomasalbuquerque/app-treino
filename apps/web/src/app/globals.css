@@ -32,9 +32,14 @@ body {
   font-family: var(--font-sans);
 }
 
-/* iPhone notch / home indicator */
+/*
+ * iPhone notch / home indicator.
+ * The top inset is only above 0 in icons installed while the status bar was 'black-translucent'
+ * (iOS keeps the style from the install). There, iOS 26+ blurs the page ~2.5rem past the status
+ * bar, so the header starts a bit lower to stay readable.
+ */
 .safe-top {
-  padding-top: max(env(safe-area-inset-top), 0.75rem);
+  padding-top: max(calc(env(safe-area-inset-top) + min(env(safe-area-inset-top), 1.5rem)), 0.5rem);
 }
 .safe-bottom {
   padding-bottom: max(env(safe-area-inset-bottom), 0.75rem);

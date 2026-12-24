@@ -7,7 +7,8 @@ export const metadata: Metadata = {
   description: 'Registro de treinos de hipertrofia',
   applicationName: 'Treino',
   manifest: '/manifest.webmanifest',
-  appleWebApp: { capable: true, title: 'Treino', statusBarStyle: 'black-translucent' },
+  // Not 'black-translucent': since iOS 26 that makes the system blur the top of the page.
+  appleWebApp: { capable: true, title: 'Treino', statusBarStyle: 'default' },
   icons: {
     icon: [
       { url: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },

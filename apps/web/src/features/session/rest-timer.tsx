@@ -37,23 +37,28 @@ export function RestTimerBar() {
     <div
       role="timer"
       aria-live="polite"
-      className={`rounded-3xl border p-4 ${done ? 'border-accent bg-accent/15' : 'border-border bg-surface-2'}`}
+      className={`overflow-hidden rounded-2xl border ${done ? 'border-accent bg-accent/15' : 'border-border bg-surface-2'}`}
     >
-      <div className="flex items-center gap-3">
-        <div className="flex-1">
-          <p className="text-sm text-muted">{done ? 'Descanso concluído' : 'Descanso'}</p>
-          <p className={`tabular text-4xl font-bold ${done ? 'text-accent' : ''}`}>
+      <div className="flex items-center gap-2 py-1.5 pl-4 pr-1.5">
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-xs text-muted">{done ? 'Descanso concluído' : 'Descanso'}</p>
+          <p className={`tabular text-2xl font-bold leading-tight ${done ? 'text-accent' : ''}`}>
             {formatClock(left)}
           </p>
         </div>
-        <Button variant="secondary" onClick={() => add(15)} aria-label="Mais 15 segundos">
+        <Button
+          variant="secondary"
+          className="shrink-0 whitespace-nowrap"
+          onClick={() => add(15)}
+          aria-label="Mais 15 segundos"
+        >
           +15 s
         </Button>
-        <Button variant={done ? 'primary' : 'ghost'} onClick={stop}>
+        <Button variant={done ? 'primary' : 'ghost'} className="shrink-0" onClick={stop}>
           {done ? 'OK' : 'Pular'}
         </Button>
       </div>
-      <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-bg">
+      <div className="h-1 bg-bg">
         <div className="h-full bg-accent transition-[width]" style={{ width: `${pct}%` }} />
       </div>
     </div>

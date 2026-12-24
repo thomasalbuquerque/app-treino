@@ -45,13 +45,17 @@ function Stepper({
       <span className="truncate text-xs text-muted" aria-hidden>
         {label}
       </span>
-      <div className="flex items-stretch gap-1">
+      <div
+        className={`flex h-12 items-stretch overflow-hidden rounded-xl border bg-bg focus-within:border-accent ${
+          invalid ? 'border-danger' : 'border-border'
+        }`}
+      >
         <button
           type="button"
           aria-label={`Diminuir ${label}`}
           disabled={disabled}
           onClick={() => onStep(-1)}
-          className="h-12 w-10 shrink-0 rounded-xl bg-surface-2 text-xl active:bg-border disabled:opacity-40"
+          className="w-9 shrink-0 bg-surface-2 text-xl active:bg-border disabled:opacity-40 min-[360px]:w-11"
         >
           −
         </button>
@@ -64,16 +68,14 @@ function Stepper({
           placeholder={placeholder}
           disabled={disabled}
           onChange={(e) => onText(e.target.value)}
-          className={`tabular h-12 w-full min-w-0 rounded-xl border bg-bg text-center text-2xl font-bold outline-none placeholder:text-muted/50 focus:border-accent disabled:opacity-60 ${
-            invalid ? 'border-danger' : 'border-border'
-          }`}
+          className="tabular w-full min-w-0 bg-transparent text-center text-lg font-bold outline-none placeholder:text-muted/50 [-webkit-text-fill-color:currentcolor] disabled:opacity-90 min-[360px]:text-xl"
         />
         <button
           type="button"
           aria-label={`Aumentar ${label}`}
           disabled={disabled}
           onClick={() => onStep(1)}
-          className="h-12 w-10 shrink-0 rounded-xl bg-surface-2 text-xl active:bg-border disabled:opacity-40"
+          className="w-9 shrink-0 bg-surface-2 text-xl active:bg-border disabled:opacity-40 min-[360px]:w-11"
         >
           +
         </button>
@@ -157,12 +159,12 @@ export function SetRow({
       className={`rounded-2xl border p-3 ${set.completed ? 'border-accent/50 bg-accent/10' : 'border-border bg-surface'}`}
       data-testid={`set-${set.setNumber}`}
     >
-      <div className="mb-2 flex items-center justify-between">
-        <span className="text-sm font-semibold text-muted">Série {set.setNumber}</span>
+      <div className="mb-1 flex items-center gap-2">
+        <span className="flex-1 text-sm font-semibold text-muted">Série {set.setNumber}</span>
         {isTime && !set.completed && !readOnly && (
           <button
             type="button"
-            className="rounded-full bg-surface-2 px-3 py-1 text-sm"
+            className="h-11 rounded-xl bg-surface-2 px-3 text-sm"
             onClick={() => {
               if (watchStart === null) {
                 setWatchStart(Date.now());
@@ -177,8 +179,22 @@ export function SetRow({
             {watchStart === null ? '⏱ Iniciar' : `⏹ Parar ${formatClock(elapsed)}`}
           </button>
         )}
+        <button
+          type="button"
+          onClick={toggle}
+          disabled={readOnly}
+          aria-pressed={set.completed}
+          aria-label={
+            set.completed ? `Desmarcar série ${set.setNumber}` : `Concluir série ${set.setNumber}`
+          }
+          className={`h-11 w-20 shrink-0 rounded-xl text-2xl font-bold disabled:opacity-40 ${
+            set.completed ? 'bg-accent text-black' : 'border border-border bg-surface-2 text-muted'
+          }`}
+        >
+          ✓
+        </button>
       </div>
-      <div className="flex items-end gap-2">
+      <div className="flex items-end gap-3">
         {label && (
           <Stepper
             label={label}
@@ -210,20 +226,6 @@ export function SetRow({
             )
           }
         />
-        <button
-          type="button"
-          onClick={toggle}
-          disabled={readOnly}
-          aria-pressed={set.completed}
-          aria-label={
-            set.completed ? `Desmarcar série ${set.setNumber}` : `Concluir série ${set.setNumber}`
-          }
-          className={`h-12 w-14 shrink-0 rounded-xl text-2xl font-bold disabled:opacity-40 ${
-            set.completed ? 'bg-accent text-black' : 'border border-border bg-surface-2 text-muted'
-          }`}
-        >
-          ✓
-        </button>
       </div>
     </div>
   );
