@@ -21,8 +21,8 @@ import {
 } from './session-logic';
 import type { LocalSession, LocalSet } from './types';
 
-const SAVE_DEBOUNCE_MS = 1000;
-const timers = new Map<string, ReturnType<typeof setTimeout>>();
+const SEND_DEBOUNCE_MS = 1000;
+let sendTimer: ReturnType<typeof setTimeout> | undefined;
 
 interface SessionState {
   hydrated: boolean;
@@ -49,7 +49,6 @@ function persist(session: LocalSession | null) {
 }
 
 function enqueueLogSave(session: LocalSession, item: SessionItemDto, flush = true) {
-  timers.delete(item.exerciseLogId);
   return outbox().enqueue(
     {
       kind: 'saveLog',
@@ -61,17 +60,6 @@ function enqueueLogSave(session: LocalSession, item: SessionItemDto, flush = tru
     },
     { flush },
   );
-}
-
-async function flushDebounced(get: () => SessionState) {
-  const s = get().session;
-  if (!s) return;
-  const ids = [...timers.keys()];
-  ids.forEach((id) => clearTimeout(timers.get(id)));
-  for (const id of ids) {
-    const item = s.items.find((i) => i.exerciseLogId === id);
-    if (item) await enqueueLogSave(s, item, false);
-  }
 }
 
 function enqueueCreate(s: LocalSession) {
@@ -111,16 +99,17 @@ export const useSessionStore = create<SessionState>((set, get) => {
     return next;
   };
 
+  /**
+   * The change enters the persistent queue right away (iOS may kill the app at any moment);
+   * only the sending is debounced, so typing doesn't cause a request per key.
+   */
   const scheduleSave = (logId: string) => {
-    clearTimeout(timers.get(logId));
-    timers.set(
-      logId,
-      setTimeout(() => {
-        const s = get().session;
-        const item = s?.items.find((i) => i.exerciseLogId === logId);
-        if (s && item) void enqueueLogSave(s, item);
-      }, SAVE_DEBOUNCE_MS),
-    );
+    const s = get().session;
+    const item = s?.items.find((i) => i.exerciseLogId === logId);
+    if (!s || !item) return;
+    void enqueueLogSave(s, item, false);
+    clearTimeout(sendTimer);
+    sendTimer = setTimeout(() => void outbox().flush(), SEND_DEBOUNCE_MS);
   };
 
   const upsertSet = (sets: LocalSet[], setNumber: number, patch: Partial<LocalSet>) => {
@@ -204,7 +193,6 @@ export const useSessionStore = create<SessionState>((set, get) => {
       }));
       const item = s?.items.find((i) => i.exerciseLogId === logId);
       if (s && item) {
-        clearTimeout(timers.get(logId));
         void enqueueLogSave(s, item);
       }
     },
@@ -219,7 +207,6 @@ export const useSessionStore = create<SessionState>((set, get) => {
           'Conclua pelo menos uma série antes de finalizar',
         );
       }
-      await flushDebounced(get);
       const finishedAt = new Date().toISOString();
       const finished: LocalSession = {
         ...s,
@@ -251,8 +238,6 @@ export const useSessionStore = create<SessionState>((set, get) => {
     async discard() {
       const s = get().session;
       if (!s) return;
-      [...timers.values()].forEach(clearTimeout);
-      timers.clear();
       await outbox().enqueue({
         kind: 'discard',
         method: 'POST',

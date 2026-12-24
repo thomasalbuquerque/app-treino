@@ -15,6 +15,9 @@ export function Providers({ children }: { children: React.ReactNode }) {
         defaultOptions: {
           queries: {
             staleTime: 15_000,
+            // Queries fall back to IndexedDB by themselves, so they must run offline too.
+            networkMode: 'always',
+            refetchOnReconnect: true,
             refetchOnWindowFocus: true,
             retry: (count, err) =>
               !(err instanceof ApiError) || err.isNetwork ? count < 2 : false,

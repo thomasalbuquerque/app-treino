@@ -135,6 +135,23 @@ describe('Outbox', () => {
     expect(sent).toEqual(['/good']);
   });
 
+  it('keeps the whole workout while another one is open on the server, then sends it', async () => {
+    let otherOpen = true;
+    const sent: string[] = [];
+    const ob = new Outbox(async (e) => {
+      if (otherOpen) throw new ApiError(409, 'SESSION_ALREADY_IN_PROGRESS', 'busy');
+      sent.push(e.path);
+    });
+    await ob.enqueue(entry('/create'), { flush: false });
+    await ob.enqueue(entry('/log'), { flush: false });
+    await ob.flush();
+    expect(ob.getStatus()).toMatchObject({ state: 'conflict', pending: 2 });
+
+    otherOpen = false;
+    await vi.advanceTimersByTimeAsync(1100);
+    await vi.waitFor(() => expect(sent).toEqual(['/create', '/log']));
+  });
+
   it('pauses on 401 without losing entries', async () => {
     const ob = new Outbox(async () => {
       throw new ApiError(401, 'UNAUTHENTICATED', 'expired');

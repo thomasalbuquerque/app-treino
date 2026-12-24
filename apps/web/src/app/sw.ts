@@ -2,6 +2,7 @@
 import { defaultCache } from '@serwist/next/worker';
 import type { PrecacheEntry, SerwistGlobalConfig, SerwistPlugin } from 'serwist';
 import { CacheFirst, ExpirationPlugin, NetworkFirst, NetworkOnly, Serwist } from 'serwist';
+import { CACHE_SHELL_MESSAGE } from '../lib/offline-shell';
 import { OFFLINE_ASSETS, OFFLINE_ASSETS_VERSION } from './sw-assets';
 
 declare global {
@@ -11,7 +12,20 @@ declare global {
 }
 declare const self: ServiceWorkerGlobalScope;
 
-const PAGES_CACHE = 'pages';
+const manifest = self.__SW_MANIFEST;
+
+/** Changes on every build: saved HTML only works with the scripts of the build it came from. */
+const BUILD_ID = (manifest ?? [])
+  .map((e) => (typeof e === 'string' ? e : `${e.url}${e.revision ?? ''}`))
+  .join()
+  .split('')
+  .reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0, 7)
+  .toString(36);
+
+const PAGES_CACHE_PREFIX = 'treino-pages-';
+const PAGES_CACHE = `${PAGES_CACHE_PREFIX}${BUILD_ID}`;
+/** Enough to open the app and do a whole workout: /treino renders every /treino/* page. */
+const SHELL_PAGES = ['/', '/treino'];
 const IMAGES_CACHE = 'exercise-images';
 const ASSETS_CACHE = `offline-assets-${OFFLINE_ASSETS_VERSION}`;
 
@@ -29,8 +43,20 @@ const treinoShellFallback: SerwistPlugin = {
     (await caches.match('/treino', { cacheName: PAGES_CACHE })) ?? undefined,
 };
 
+/** Saves the shell pages. Skipped when logged out (they redirect to /login). */
+async function cacheShell({ onlyMissing }: { onlyMissing: boolean }) {
+  const cache = await caches.open(PAGES_CACHE);
+  await Promise.allSettled(
+    SHELL_PAGES.map(async (url) => {
+      if (onlyMissing && (await cache.match(url))) return;
+      const res = await fetch(url, { cache: 'no-store', credentials: 'same-origin' });
+      if (res.ok && !res.redirected) await cache.put(url, res);
+    }),
+  );
+}
+
 const serwist = new Serwist({
-  precacheEntries: self.__SW_MANIFEST,
+  precacheEntries: manifest,
   skipWaiting: true,
   clientsClaim: true,
   navigationPreload: true,
@@ -69,7 +95,7 @@ const serwist = new Serwist({
         request.mode === 'navigate' && url.pathname.startsWith('/treino'),
       handler: new NetworkFirst({
         cacheName: PAGES_CACHE,
-        networkTimeoutSeconds: 5,
+        networkTimeoutSeconds: 3,
         plugins: [skipRedirects, treinoShellFallback],
       }),
     },
@@ -77,7 +103,7 @@ const serwist = new Serwist({
       matcher: ({ request }) => request.mode === 'navigate',
       handler: new NetworkFirst({
         cacheName: PAGES_CACHE,
-        networkTimeoutSeconds: 5,
+        networkTimeoutSeconds: 3,
         plugins: [skipRedirects],
       }),
     },
@@ -88,31 +114,43 @@ const serwist = new Serwist({
   },
 });
 
+// Sent by the home screen: covers the first use, when the install ran before the login.
+self.addEventListener('message', (event) => {
+  if ((event.data as { type?: string } | null)?.type === CACHE_SHELL_MESSAGE)
+    event.waitUntil(cacheShell({ onlyMissing: true }));
+});
+
 // Download every exercise image and icon at install time so a workout works offline
 // even for exercises never opened before.
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches
-      .open(ASSETS_CACHE)
-      .then((cache) =>
-        Promise.allSettled(
-          OFFLINE_ASSETS.map((url) => cache.add(new Request(url, { cache: 'reload' }))),
+    Promise.all([
+      cacheShell({ onlyMissing: false }),
+      caches
+        .open(ASSETS_CACHE)
+        .then((cache) =>
+          Promise.allSettled(
+            OFFLINE_ASSETS.map((url) => cache.add(new Request(url, { cache: 'reload' }))),
+          ),
         ),
-      ),
+    ]),
   );
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches
-      .keys()
-      .then((keys) =>
-        Promise.all(
-          keys
-            .filter((k) => k.startsWith('offline-assets-') && k !== ASSETS_CACHE)
-            .map((k) => caches.delete(k)),
-        ),
+    caches.keys().then((keys) =>
+      Promise.all(
+        keys
+          .filter(
+            (k) =>
+              (k.startsWith('offline-assets-') && k !== ASSETS_CACHE) ||
+              (k.startsWith(PAGES_CACHE_PREFIX) && k !== PAGES_CACHE) ||
+              k === 'pages', // name used by older versions
+          )
+          .map((k) => caches.delete(k)),
       ),
+    ),
   );
 });
 

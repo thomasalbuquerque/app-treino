@@ -24,13 +24,30 @@ export function onAuthRequired(fn: AuthListener) {
   return () => authListeners.delete(fn);
 }
 
-let refreshing: Promise<boolean> | null = null;
+/**
+ * With a weak signal a request can hang for minutes without failing. Giving up lets the caller
+ * retry (writes are idempotent). Long enough for the API and the database to wake up.
+ */
+const REQUEST_TIMEOUT_MS = 30_000;
+/** Longer: if we give up on a refresh the server already applied, the new token is lost. */
+const REFRESH_TIMEOUT_MS = 60_000;
+
+type RefreshResult = 'ok' | 'denied' | 'unreachable';
+let refreshing: Promise<RefreshResult> | null = null;
 
 /** Rotates the tokens once; concurrent callers share the same attempt. */
-export function refreshSession(): Promise<boolean> {
-  refreshing ??= fetch('/api/auth/refresh', { method: 'POST', credentials: 'same-origin' })
-    .then((r) => r.ok)
-    .catch(() => false)
+export function refreshSession(): Promise<RefreshResult> {
+  refreshing ??= fetch('/api/auth/refresh', {
+    method: 'POST',
+    credentials: 'same-origin',
+    signal: AbortSignal.timeout(REFRESH_TIMEOUT_MS),
+  })
+    .then((r): RefreshResult => {
+      if (r.ok) return 'ok';
+      // Only a real refusal ends the session; a server hiccup must not log the user out.
+      return r.status === 401 || r.status === 403 ? 'denied' : 'unreachable';
+    })
+    .catch((): RefreshResult => 'unreachable')
     .finally(() => {
       setTimeout(() => (refreshing = null), 0);
     });
@@ -61,6 +78,7 @@ async function parseError(res: Response): Promise<ApiError> {
 
 export async function apiRequest<T>(path: string, opts: RequestOptions = {}): Promise<T> {
   const { method = 'GET', body, signal, retryAuth = true } = opts;
+  const timeout = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
   let res: Response;
   try {
     res = await fetch(`/api${path}`, {
@@ -68,16 +86,18 @@ export async function apiRequest<T>(path: string, opts: RequestOptions = {}): Pr
       credentials: 'same-origin',
       headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body),
-      signal,
+      signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
       cache: 'no-store',
     });
   } catch (e) {
-    if ((e as Error).name === 'AbortError') throw e;
+    if (signal?.aborted) throw e;
     throw new ApiError(0, 'NETWORK_ERROR', 'Sem conexão');
   }
 
   if (res.status === 401 && retryAuth && !path.startsWith('/auth/')) {
-    if (await refreshSession()) return apiRequest<T>(path, { ...opts, retryAuth: false });
+    const refreshed = await refreshSession();
+    if (refreshed === 'ok') return apiRequest<T>(path, { ...opts, retryAuth: false });
+    if (refreshed === 'unreachable') throw new ApiError(0, 'NETWORK_ERROR', 'Sem conexão');
     authListeners.forEach((fn) => fn());
     throw await parseError(res);
   }
@@ -87,7 +107,13 @@ export async function apiRequest<T>(path: string, opts: RequestOptions = {}): Pr
   }
   if (!res.ok) throw await parseError(res);
   if (res.status === 204) return undefined as T;
-  const text = await res.text();
+  let text: string;
+  try {
+    text = await res.text();
+  } catch (e) {
+    if (signal?.aborted) throw e;
+    throw new ApiError(0, 'NETWORK_ERROR', 'Sem conexão'); // dropped halfway through the answer
+  }
   return (text ? JSON.parse(text) : undefined) as T;
 }
 

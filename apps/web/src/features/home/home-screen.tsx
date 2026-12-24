@@ -8,8 +8,10 @@ import { useEffect, useState } from 'react';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { Badge, Button, Card, ErrorState, Spinner } from '@/components/ui';
 import { useSessionStore } from '@/features/session/store';
+import { SyncIndicator } from '@/features/session/sync-indicator';
 import { ApiError } from '@/lib/api';
 import { idb, KEYS } from '@/lib/idb';
+import { cacheOfflineShell } from '@/lib/offline-shell';
 import { getOutbox } from '@/lib/outbox';
 import { uuid } from '@/lib/uuid';
 import { useNow } from '@/features/session/hooks';
@@ -59,6 +61,9 @@ export function HomeScreen() {
   useEffect(() => {
     void reconcile();
   }, [reconcile]);
+
+  // Logged in from here on, so the app pages can be saved for offline use.
+  useEffect(cacheOfflineShell, []);
 
   if (home.isPending || !hydrated) return <Spinner />;
   if (home.isError) {
@@ -120,6 +125,7 @@ export function HomeScreen() {
       <p className="text-sm text-muted">
         {auto ? 'Modo Auto · o treino é montado a partir do seu histórico' : h.activePlan.name}
       </p>
+      <SyncIndicator long hideWhenSaved className="text-sm" />
 
       {h.completedToday && !inProgress && (
         <Card className="border-accent/40 bg-accent/10">

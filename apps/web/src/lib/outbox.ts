@@ -22,7 +22,7 @@ export interface OutboxEntry {
   attempts: number;
 }
 
-export type SyncState = 'idle' | 'syncing' | 'offline' | 'auth' | 'error';
+export type SyncState = 'idle' | 'syncing' | 'offline' | 'auth' | 'error' | 'conflict';
 
 export interface OutboxStatus {
   state: SyncState;
@@ -152,6 +152,13 @@ export class Outbox {
         if (e.status === 401) {
           // Keep everything; resume after the user logs in again.
           this.setStatus({ state: 'auth', lastError: e.message });
+          return;
+        }
+        if (e.code === 'SESSION_ALREADY_IN_PROGRESS') {
+          // Another workout is open on the server (other device). Dropping this entry would lose
+          // the whole workout, so wait until that one is finished or discarded.
+          this.scheduleRetry();
+          this.setStatus({ state: 'conflict', lastError: e.message });
           return;
         }
         // Permanent rejection (4xx): drop it so the queue doesn't get stuck.

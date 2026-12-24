@@ -6,6 +6,7 @@ import { Button, Card, EmptyState, Spinner } from '@/components/ui';
 import { formatDuration } from '@/lib/format';
 import { idb, KEYS } from '@/lib/idb';
 import { summarize } from './session-logic';
+import { SyncIndicator } from './sync-indicator';
 import type { LocalSession } from './types';
 
 export function SummaryScreen() {
@@ -35,6 +36,7 @@ export function SummaryScreen() {
         </div>
         <h1 className="mt-2 text-3xl font-bold">Treino concluído</h1>
         <p className="text-muted">{session.workoutName}</p>
+        <SyncIndicator long className="mt-2 text-sm" />
       </div>
       <div className="grid grid-cols-3 gap-3 text-center">
         <Card>

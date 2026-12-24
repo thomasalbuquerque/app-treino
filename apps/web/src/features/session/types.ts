@@ -12,4 +12,6 @@ export interface LocalSession {
   finishedAt: string | null;
   items: SessionItemDto[];
   updatedAt: number;
+  /** Started offline: the server hasn't sent the "last time" data yet. */
+  awaitingHistory?: boolean;
 }

@@ -25,6 +25,7 @@ export function buildLocalSession(
     startedAt: now.toISOString(),
     finishedAt: null,
     updatedAt: Date.now(),
+    awaitingHistory: true,
     items: template.items.map((item) => ({
       exerciseLogId: uuid(),
       position: item.position,
@@ -68,6 +69,7 @@ export function mergeServerFields(local: LocalSession, server: SessionDto): Loca
   const byId = new Map(server.items.map((i) => [i.exerciseLogId, i]));
   return {
     ...local,
+    awaitingHistory: false,
     items: local.items.map((item) => {
       const s = byId.get(item.exerciseLogId);
       return s
